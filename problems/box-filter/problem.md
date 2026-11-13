@@ -1,0 +1,31 @@
+---
+title: Box Filter in Linear Time
+tier: 1
+rating: 1000
+topics: [filtering, integral-image, prefix-sums]
+similar: [conv2d-same]
+tolerance: 1e-6
+---
+A box filter replaces each pixel by the mean of the `(2r+1) × (2r+1)` window around it. Near the border, the window is cut by the image edge and the mean is taken **only over the pixels inside the image**.
+
+Summing every window directly costs `O(H · W · r²)`, far too slow for large radii. The **integral image** (2D prefix sums) gives the sum of any rectangle in `O(1)`, so the whole filter runs in `O(H · W)`, whatever `r` is. The same trick powers the Viola–Jones face detector.
+
+## Task
+
+```python
+def solve(image: np.ndarray, r: int) -> np.ndarray
+```
+
+- `image` has shape `(H, W)`, values in `[0, 1]`, `1 ≤ H, W ≤ 2000`; `0 ≤ r ≤ 200`.
+- Return the `(H, W)` filtered image.
+
+## Example
+
+```python
+image = np.array([[1, 2, 3], [4, 5, 6]], float)
+solve(image, 1)  # [[3, 3.5, 4], [3, 3.5, 4]]
+```
+
+## Note
+
+Pad the prefix-sum array with one row and one column of zeros: the four-corner formula then needs no special cases.
