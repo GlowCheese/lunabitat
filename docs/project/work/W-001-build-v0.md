@@ -16,8 +16,8 @@ updated: 2026-11-14
 3. `web/`: SvelteKit (adapter-node); list + filters + similar, problem page, submit via form action calling the judge.
 4. Grow to 30–50 problems in later sessions.
 
-**Done**: judge (`judge/judge.py`, `judge/runner.py`); 8 tier-1 problems, all verified (`python3 judge/judge.py verify`), statements in English (D-004).
+**Done**: judge (`judge/judge.py`); 8 tier-1 problems verified with wrong solutions (`python3 judge/judge.py verify`); SvelteKit app in `web/` (problemset with filters and random pick, problem page with submit and similar problems, submissions, live verdict page); server modules exercised end to end against the real judge.
 
-**Next**: SvelteKit web in `web/`.
+**Next**: owner runs `npm install && npm run dev` (npm was blocked here, so the app has never been built: expect small fixes); grow to 30–50 problems, adding tier 2.
 
 **Traps**: npm is blocked in the cloud session that started this, so `web/` could not be installed or built there; components were checked with the Svelte autofixer only.

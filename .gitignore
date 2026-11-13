@@ -185,3 +185,4 @@ package
 # Lunabitat
 .cache/
 data/
+!web/src/lib/

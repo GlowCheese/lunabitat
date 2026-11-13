@@ -6,3 +6,10 @@ Everything about the product (features, mechanisms, decisions, issues, versions,
 
 @docs/project/STORY.md
 @docs/project/PROJECT.md
+
+## Repo
+
+- `judge/judge.py` — judge CLI (`list`, `run <slug> <file>`, `verify [slug…]`); its docstring is the problem format. Run `python3 judge/judge.py verify` after touching any problem.
+- `problems/<slug>/` — one folder per problem; statements in English (D-004).
+- `web/` — SvelteKit app (adapter-node); `npm run dev`, `npm run build && node build`. Calls the judge through `LUNABITAT_PYTHON` (default `python3`).
+- `data/` — submissions, git-ignored.

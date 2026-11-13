@@ -4,7 +4,7 @@ kind: feature
 title: Nộp bài là biết kết quả ngay
 summary: Mỗi bài có bộ chấm tự động trả về AC, WA, TLE, RTE, hoặc metric so với ngưỡng đạt, kèm lý do chưa đạt.
 level: owner
-status: accepted
+status: building
 area: judge
 links: [D-001, D-002]
 version: v0

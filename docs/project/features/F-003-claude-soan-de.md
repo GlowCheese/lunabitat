@@ -4,7 +4,7 @@ kind: feature
 title: Claude soạn đề mới theo yêu cầu
 summary: Claude research và viết đề mới theo chủ đề, độ khó hoặc tương tự bài cũ; đề chỉ vào kho khi lời giải mẫu chạy qua bộ chấm.
 level: owner
-status: accepted
+status: building
 area: problems
 links: [F-002, I-004]
 version: v0
