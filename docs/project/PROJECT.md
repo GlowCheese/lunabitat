@@ -1,0 +1,28 @@
+<!-- wayfold 7 -->
+# Lunabitat
+
+{{Một đoạn: sản phẩm là gì, cho ai, và ý tưởng chính làm nó khác biệt. Chờ owner kể.}}
+
+- **Người dùng**: {{ai, và bao nhiêu ở giai đoạn này}}.
+- **Đang ở**: chưa có phiên bản nào; repo mới khởi tạo (2026-11-14).
+- **Mảng (`area`)**: {{danh sách, ví dụ `app`, `ops`}}.
+
+## Cách làm việc với owner
+
+- Trả lời owner bằng **tiếng Việt**, xưng "mình", gọi owner là "bạn". Code, commit, mục tầng design/tech viết tiếng Anh; mục tầng owner viết tiếng Việt.
+- Secret: thêm chỗ trống vào `.env` rồi nhờ owner điền. Không hỏi secret trong chat, không in file chứa secret.
+- Những gì ở tầng owner do owner quyết. Claude đề xuất bằng mục `proposed`, theo mẫu vấn đề, phương án, khuyến nghị.
+- Không viết tài liệu bàn giao riêng. Việc dở dang ghi vào `work/`.
+- Bước cần root/sudo, hoặc đẩy lên dịch vụ bên ngoài (GitHub…): chuẩn bị sẵn rồi hỏi owner.
+
+## Thư mục này
+
+Mỗi mục là một file nhỏ: `ideas/`, `features/`, `mechanisms/` (cơ chế phía sau), `decisions/`, `issues/` (vấn đề Claude phát hiện), `versions/`, `work/` (việc đang làm), `reference/` (tài liệu dài, tầng tech), `archive/` (mục đã xong, không còn được đọc).
+
+- **Tầng**: `owner` là phần bạn đọc và duyệt; `design` là giao diện; `tech` là implement.
+- **Chờ bạn duyệt**: các mục `status: proposed`; trả lời bằng một chữ cái là đủ.
+- **Đổi một quyết định đã duyệt**: Claude xem những gì bị ảnh hưởng và lên kế hoạch; nếu một mục khác bạn đã duyệt bị đổi nghĩa, Claude hỏi trước.
+- **Xoá**: Claude chỉ xoá việc đã xong và archive mục đã kết thúc; còn lại đều hỏi; chỉ bạn xoá hẳn.
+- **Muốn nhắn Claude** (duyệt, ý tưởng, nhận xét): một dòng bắt đầu bằng `- ` trong `INBOX.md`.
+
+Quy tắc đầy đủ: skill `wayfold`.
