@@ -14,7 +14,7 @@ export type ProblemSummary = Omit<Problem, 'statement'>;
 
 export type Verdict = 'QUEUED' | 'RUNNING' | 'AC' | 'WA' | 'TLE' | 'RTE' | 'MLE' | 'JUDGE_ERROR';
 
-export type TestResult = { test: number; verdict: string; time: number | null };
+export type TestResult = { test: number; verdict: string; time: number | null; mem?: number | null };
 
 export type Submission = {
 	id: number;

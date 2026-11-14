@@ -150,7 +150,9 @@ def _run(solution: Path, problem: dict, folder: Path, n: int, suffix: str, limit
     answer, so a wrong answer on test 2 is reported without running the remaining tests.
     """
     cmd = [problem["python"], "-I", str(RUNNER), str(solution), str(problem["entry"]), str(folder), str(n), suffix, str(int(problem["mem_mb"]))]
-    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=tempfile.gettempdir())
+    # One thread for BLAS/OpenMP: fair timing on any machine, and no per-thread memory overhead.
+    env = {**os.environ, **{k: "1" for k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS")}}
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=tempfile.gettempdir(), env=env)
     sel = selectors.DefaultSelector()
     sel.register(proc.stdout, selectors.EVENT_READ)
 
@@ -169,6 +171,10 @@ def _run(solution: Path, problem: dict, folder: Path, n: int, suffix: str, limit
         timeout = deadline - time.monotonic() if deadline else None
         if timeout is not None and timeout <= 0:
             if current is not None:
+                peak = _peak_mb(proc.pid)
+                if peak > float(problem["mem_mb"]):
+                    results.append({"test": current, "verdict": "MLE", "time": None, "mem": peak})
+                    return finish("MLE", failed_test=current, detail=f"peak memory {peak:.0f} MB, limit {problem['mem_mb']} MB")
                 results.append({"test": current, "verdict": "TLE", "time": limits[current] if limits else None})
                 return finish("TLE", failed_test=current)
             return finish("RTE", failed_test=0, detail="the solution took too long to load")
@@ -189,6 +195,9 @@ def _run(solution: Path, problem: dict, folder: Path, n: int, suffix: str, limit
         elif msg["status"] == "done":
             current = None
             deadline = time.monotonic() + STARTUP_GRACE
+            if limits and msg.get("mem", 0) > float(problem["mem_mb"]):
+                results.append({"test": i, "verdict": "MLE", "time": msg["time"], "mem": msg["mem"]})
+                return finish("MLE", failed_test=i, detail=f"peak memory {msg['mem']:.0f} MB, limit {problem['mem_mb']} MB")
             if limits and msg["time"] > limits[i]:
                 results.append({"test": i, "verdict": "TLE", "time": msg["time"]})
                 return finish("TLE", failed_test=i)
@@ -196,7 +205,7 @@ def _run(solution: Path, problem: dict, folder: Path, n: int, suffix: str, limit
             if message is not None:
                 results.append({"test": i, "verdict": "WA", "time": msg["time"]})
                 return finish("WA", failed_test=i, detail=message)
-            results.append({"test": i, "verdict": "OK", "time": msg["time"]})
+            results.append({"test": i, "verdict": "OK", "time": msg["time"], "mem": msg.get("mem")})
         elif msg["status"] == "error":
             detail = msg.get("detail", "")
             if i < 0:
@@ -213,6 +222,17 @@ def _run(solution: Path, problem: dict, folder: Path, n: int, suffix: str, limit
         results.append({"test": failed, "verdict": "RTE"})
         return {"verdict": "RTE", "tests": results, "failed_test": failed, "detail": f"process exited with code {proc.returncode}\n{stderr}".strip()}
     return {"verdict": "AC", "tests": results}
+
+
+def _peak_mb(pid: int) -> float:
+    """Peak resident memory of a live process (Linux), 0 if unknown."""
+    try:
+        for line in Path(f"/proc/{pid}/status").read_text().splitlines():
+            if line.startswith("VmHWM:"):
+                return int(line.split()[1]) / 1024
+    except OSError:
+        pass
+    return 0.0
 
 
 def _checker(problem: dict, expected_dir: Path, out_dir: Path):

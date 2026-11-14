@@ -10,6 +10,7 @@ private channel (the original stdout). The solution's own prints are discarded.
 import importlib.util
 import json
 import os
+import resource
 import sys
 import time
 import traceback
@@ -29,13 +30,14 @@ def main() -> None:
         channel.write(json.dumps(kw) + "\n")
         channel.flush()
 
+    # The memory limit is judged on peak resident memory (reported per test below). The address
+    # space cap is only a safety net: virtual size counts reserved-but-unused memory (thread
+    # stacks, allocator arenas), so capping it at the limit itself fails innocent solutions.
     if mem_mb > 0:
         try:
-            import resource
-
-            limit = mem_mb * 1024 * 1024
+            limit = (4 * mem_mb + 1024) * 1024 * 1024
             resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
-        except (ImportError, ValueError, OSError):
+        except (ValueError, OSError):
             pass
 
     import numpy as np
@@ -68,7 +70,8 @@ def main() -> None:
         except BaseException:
             report(test=i, status="error", detail=_tail(traceback.format_exc()))
             return
-        report(test=i, status="done", time=elapsed)
+        peak_mb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024  # Linux reports KiB
+        report(test=i, status="done", time=elapsed, mem=peak_mb)
 
 
 def _tail(text: str, lines: int = 12) -> str:

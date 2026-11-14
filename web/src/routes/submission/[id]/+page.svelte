@@ -40,7 +40,7 @@
 {#if s.tests?.length}
 	<table class="grid tests">
 		<thead>
-			<tr><th>Test</th><th>Result</th><th>Time</th></tr>
+			<tr><th>Test</th><th>Result</th><th>Time</th><th>Memory</th></tr>
 		</thead>
 		<tbody>
 			{#each s.tests as t (t.test)}
@@ -48,6 +48,7 @@
 					<td>{t.test + 1}</td>
 					<td class={t.verdict === 'OK' ? 'ok' : 'bad'}>{t.verdict}</td>
 					<td>{ms(t.time)}</td>
+					<td>{t.mem ? `${Math.round(t.mem)} MB` : ''}</td>
 				</tr>
 			{/each}
 		</tbody>
@@ -71,7 +72,7 @@
 	}
 	.tests {
 		margin-top: 1rem;
-		max-width: 420px;
+		max-width: 520px;
 	}
 	.ok {
 		color: var(--ok);
