@@ -20,6 +20,8 @@ updated: 2026-11-14
 
 Owner ran it locally (2026-11-14): verify all AC, submissions judged AC and WA end to end in the browser.
 
-**Next**: grow to 30–50 problems, adding tier 2; then deploy on the Pi5.
+**Problems**: 30 (25 tier 1, 5 tier 2), all verified with deliberate wrong solutions. Tier 2 uses hidden ground truth (`_` keys in `gen.py`) and percentage thresholds in `check.py`.
+
+**Next**: owner picks D-006 (OpenCV for tier 2); owner tries the new problems; then deploy on the Pi5. Ideas for more tier 2: seven-segment reader, panorama stitching, lane lines.
 
 **Traps**: cloud sessions may have no npm/PyPI access; test through the owner's dev server in the browser.

@@ -6,7 +6,8 @@
 
 A problem lives in problems/<slug>/:
     problem.md   frontmatter + statement (markdown)
-    gen.py       tests() -> list of dicts of keyword arguments (numpy arrays or scalars), seeded
+    gen.py       tests() -> list of dicts of keyword arguments (numpy arrays or scalars), seeded;
+                 keys starting with "_" are hidden ground truth: passed to check.py, never to the solution
     ref.py       the reference solution
     check.py     optional: check(expected, got, args) -> (ok, message); default compares arrays
     wrong/       optional: solutions that must fail; the filename starts with the verdict they
@@ -117,7 +118,10 @@ def prepare(problem: dict) -> tuple[Path, int, list[float]]:
     folder.mkdir(parents=True)
     tests = _import(problem["dir"] / "gen.py", f"gen_{problem['slug']}").tests()
     for i, args in enumerate(tests):
-        np.savez(folder / f"{i}.npz", **{k: np.asarray(v) for k, v in args.items()})
+        np.savez(folder / f"{i}.npz", **{k: np.asarray(v) for k, v in args.items() if not k.startswith("_")})
+        hidden = {k: np.asarray(v) for k, v in args.items() if k.startswith("_")}
+        if hidden:
+            np.savez(folder / f"{i}.hidden.npz", **hidden)
 
     res = _run(problem["dir"] / "ref.py", problem, folder, len(tests), "expected", limits=None)
     if res["verdict"] != "AC":
@@ -213,8 +217,11 @@ def _checker(problem: dict, expected_dir: Path, out_dir: Path):
         expected = np.load(expected_dir / f"{i}.expected.npy", allow_pickle=False)
         got = np.load(out_dir / f"{i}.out.npy", allow_pickle=False)
         if custom:
-            with np.load(expected_dir / f"{i}.npz", allow_pickle=False) as data:
-                args = {k: (v.item() if v.ndim == 0 else v) for k, v in data.items()}
+            args = {}
+            for name in (f"{i}.npz", f"{i}.hidden.npz"):
+                if (expected_dir / name).is_file():
+                    with np.load(expected_dir / name, allow_pickle=False) as data:
+                        args.update({k: (v.item() if v.ndim == 0 else v) for k, v in data.items()})
             ok, message = custom(expected, got, args)
         else:
             ok, message = default_check(expected, got, tol)

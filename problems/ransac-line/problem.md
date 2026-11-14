@@ -1,0 +1,29 @@
+---
+title: Robust Line Fitting
+tier: 2
+rating: 1400
+topics: [pipeline, ransac, robust-estimation, geometry]
+similar: [hough-lines]
+---
+Least squares is wrecked by a single far-away outlier. **RANSAC** is robust: repeatedly fit a model to a tiny random sample, count how many points agree with it, keep the best, then refine on the points that agreed.
+
+You get 2D points. Between 40% and 70% of them lie close to one line (noise of about half a unit); the rest are scattered uniformly over the square `[0, 100]²`. Find the line.
+
+Return it as `(a, b, c)` with `a² + b² = 1`, meaning the line `a·x + b·y + c = 0`. The sign of the triple does not matter.
+
+## Task
+
+```python
+def solve(points: np.ndarray) -> np.ndarray
+```
+
+- `points` has shape `(N, 2)`, `50 ≤ N ≤ 5000`, coordinates `(x, y)` in `[0, 100]`.
+- Return a `(3,)` array.
+
+## Judging
+
+Accepted if the angle between your line and the true one is under 1°, and the true line's point nearest to `(50, 50)` is within 1 unit of your line.
+
+## Note
+
+After RANSAC picks the inliers, refit with **total** least squares (the line through their mean along their main direction, the top eigenvector of the covariance) rather than `y = mx + q`, which cannot represent vertical lines.
