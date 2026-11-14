@@ -1,11 +1,11 @@
 import { applyFilters, listProblems, readFilters, summary } from '$lib/server/problems';
-import { listSubmissions } from '$lib/server/submissions';
+import { requireUser } from '$lib/server/guard';
+import { attemptedSlugs, solvedSlugs } from '$lib/server/submissions';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ url }) => {
-	const [all, subs] = await Promise.all([listProblems(), listSubmissions()]);
-	const solved = new Set(subs.filter((s) => s.verdict === 'AC').map((s) => s.slug));
-	const attempted = new Set(subs.map((s) => s.slug));
+export const load: PageServerLoad = async ({ url, locals }) => {
+	const user = requireUser(locals);
+	const [all, solved, attempted] = await Promise.all([listProblems(), solvedSlugs(user.id), attemptedSlugs(user.id)]);
 	const filters = readFilters(url.searchParams);
 	return {
 		problems: applyFilters(all, filters, solved).map(summary),

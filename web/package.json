@@ -8,11 +8,14 @@
 		"prepare": "svelte-kit sync || echo ''",
 		"build": "vite build",
 		"preview": "vite preview",
-		"start": "node build",
-		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
+		"start": "node --env-file=.env build",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"migrate": "node --env-file=.env scripts/migrate.js",
+		"user:create": "node --env-file=.env scripts/create-user.js"
 	},
 	"dependencies": {
-		"marked": "^16.0.0"
+		"marked": "^16.0.0",
+		"postgres": "^3.4.5"
 	},
 	"devDependencies": {
 		"@sveltejs/adapter-node": "^5.2.0",

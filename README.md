@@ -11,14 +11,19 @@ uv sync                                 # creates .venv; the web app picks it up
 uv run judge/judge.py verify            # every reference solution must AC
 cd web
 pnpm install
+cp .env.example .env                    # fill in DATABASE_URL (PostgreSQL)
+pnpm migrate                            # create or update the tables
+pnpm user:create <name>                 # no sign-up page: accounts come from here
 pnpm dev                                # http://localhost:5173
 ```
+
+`pnpm user:create` on an existing name resets its password and signs out its sessions.
 
 On the Raspberry Pi, build once and run the server:
 
 ```sh
-cd web && pnpm install && pnpm build
-HOST=0.0.0.0 PORT=3000 node build
+cd web && pnpm install && pnpm migrate && pnpm build
+HOST=0.0.0.0 PORT=3000 pnpm start       # node --env-file=.env build
 ```
 
 Environment variables (all optional):
@@ -26,7 +31,7 @@ Environment variables (all optional):
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `LUNABITAT_ROOT` | `..` (from `web/`) | Folder holding `judge/` and `problems/` |
-| `LUNABITAT_DATA` | `<root>/data` | Where submissions are stored |
+| `DATABASE_URL` | — (required) | PostgreSQL connection string, in `web/.env` |
 | `LUNABITAT_PYTHON` | `<root>/.venv/bin/python` if it exists, else `python3` | Python that runs the judge (needs numpy) |
 
 ## Judge from the command line

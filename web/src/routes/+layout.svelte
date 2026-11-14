@@ -1,8 +1,9 @@
 <script lang="ts">
 	import '../app.css';
 	import { page } from '$app/state';
+	import type { LayoutProps } from './$types';
 
-	let { children } = $props();
+	let { data, children }: LayoutProps = $props();
 
 	const links = [
 		{ href: '/', label: 'Problemset' },
@@ -18,10 +19,16 @@
 	<div class="inner">
 		<a class="brand" href="/">Lunabitat</a>
 		<nav>
-			{#each links as link (link.href)}
+			{#each data.user ? links : [] as link (link.href)}
 				<a href={link.href} class={{ active: page.url.pathname === link.href }}>{link.label}</a>
 			{/each}
 		</nav>
+		{#if data.user}
+			<form method="POST" action="/logout" class="account">
+				<span>{data.user.username}</span>
+				<button class="secondary">Log out</button>
+			</form>
+		{/if}
 	</div>
 </header>
 
@@ -61,6 +68,13 @@
 	}
 	nav a.active {
 		color: var(--accent);
+	}
+	.account {
+		margin-left: auto;
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		font-weight: 500;
 	}
 	main {
 		padding-top: 1.25rem;

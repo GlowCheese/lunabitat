@@ -4,7 +4,7 @@ kind: feature
 title: Đăng nhập cơ bản
 summary: Đăng nhập bằng tên và mật khẩu; bài nộp gắn với tài khoản đã nộp.
 level: owner
-status: proposed
+status: building
 version: v0
 area: web
 links: [D-005]
@@ -16,5 +16,6 @@ updated: 2026-11-14
 - A. Tài khoản tạo bằng một lệnh chạy trên Pi, không có trang đăng ký. Mọi trang đều phải đăng nhập.
 - B. Như A, nhưng chưa đăng nhập vẫn xem được danh sách bài và đề; chỉ nộp bài và xem bài nộp mới cần đăng nhập.
 - C. Có trang đăng ký mở cho bất kỳ ai.
-**Recommendation**: A. Đúng với giai đoạn một người dùng, ít chỗ hở nhất. C kéo theo chống spam, quên mật khẩu, và đi ngược "không phải nền tảng công khai".
-**Lưu ý**: nếu sau này mở web ra internet (ví dụ để tải notebook từ Colab, I-003), cần chạy qua HTTPS, nếu không mật khẩu đi trên đường truyền dưới dạng chữ thường.
+**Recommendation**: A, ít chỗ hở nhất khi chỉ có một người dùng.
+**Lưu ý**: mở web ra internet (ví dụ cho I-003) thì phải có HTTPS.
+**Owner chọn**: A (2026-11-14). Hiện chỉ một mình bạn dùng, chưa public.

@@ -12,4 +12,4 @@ Everything about the product (features, mechanisms, decisions, issues, versions,
 - `judge/judge.py` — judge CLI (`list`, `run <slug> <file>`, `verify [slug…]`); its docstring is the problem format. Python env is managed with uv (`pyproject.toml`): `uv sync`, then `uv run judge/judge.py verify` after touching any problem.
 - `problems/<slug>/` — one folder per problem; statements in English (D-004).
 - `web/` — SvelteKit app (adapter-node); `pnpm dev`, `pnpm check`, `pnpm build && node build`. Calls the judge through `LUNABITAT_PYTHON`, else `.venv/bin/python`, else `python3`.
-- `data/` — submissions, git-ignored.
+- `web/migrations/*.sql` — schema, applied in order by `pnpm migrate`; never edit an applied file, add a new one. `pnpm user:create <name>` makes accounts. `DATABASE_URL` lives in `web/.env` (owner fills it).

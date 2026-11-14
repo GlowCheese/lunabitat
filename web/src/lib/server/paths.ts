@@ -4,7 +4,6 @@ import { env } from '$env/dynamic/private';
 
 /** Repository root: the folder holding judge/ and problems/. The web app runs from web/. */
 export const ROOT = path.resolve(env.LUNABITAT_ROOT ?? '..');
-export const DATA = path.resolve(env.LUNABITAT_DATA ?? path.join(ROOT, 'data'));
 const venv = path.join(ROOT, '.venv', 'bin', 'python');
 /** The Python that runs the judge: LUNABITAT_PYTHON, else the repository's .venv, else python3. */
 export const PYTHON = env.LUNABITAT_PYTHON ?? (existsSync(venv) ? venv : 'python3');

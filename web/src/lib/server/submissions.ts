@@ -1,72 +1,76 @@
 import { execFile } from 'node:child_process';
-import fs from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
-import type { Submission } from '$lib/types';
-import { DATA, JUDGE, PYTHON, ROOT } from './paths';
+import type { Submission, TestResult, Verdict } from '$lib/types';
+import { db } from './db';
+import { JUDGE, PYTHON, ROOT } from './paths';
 
-const DIR = path.join(DATA, 'submissions');
 const JUDGE_TIMEOUT_MS = 15 * 60 * 1000;
 
-const metaPath = (id: number) => path.join(DIR, String(id), 'meta.json');
-const codePath = (id: number) => path.join(DIR, String(id), 'solution.py');
+type Row = {
+	id: number;
+	slug: string;
+	created_at: Date;
+	verdict: Verdict;
+	n_tests: number | null;
+	failed_test: number | null;
+	max_time: number | null;
+	detail: string | null;
+	tests: TestResult[] | null;
+};
 
-async function ids(): Promise<number[]> {
-	try {
-		return (await fs.readdir(DIR)).map(Number).filter((n) => Number.isInteger(n) && n > 0);
-	} catch {
-		return [];
-	}
+const COLUMNS = ['id', 'slug', 'created_at', 'verdict', 'n_tests', 'failed_test', 'max_time', 'detail', 'tests'];
+
+function toSubmission(r: Row): Submission {
+	return {
+		id: r.id,
+		slug: r.slug,
+		created: r.created_at.toISOString(),
+		verdict: r.verdict,
+		n_tests: r.n_tests ?? undefined,
+		failed_test: r.failed_test ?? undefined,
+		max_time: r.max_time ?? undefined,
+		detail: r.detail ?? undefined,
+		tests: r.tests ?? undefined
+	};
 }
 
-async function readMeta(id: number): Promise<Submission | null> {
-	try {
-		return JSON.parse(await fs.readFile(metaPath(id), 'utf8')) as Submission;
-	} catch {
-		return null;
-	}
+/** A user's submissions, newest first. */
+export async function listSubmissions(userId: number, slug?: string, limit = 500): Promise<Submission[]> {
+	const sql = db();
+	const rows = await sql<Row[]>`
+		select ${sql(COLUMNS)} from submissions
+		where user_id = ${userId} ${slug ? sql`and slug = ${slug}` : sql``}
+		order by id desc limit ${limit}`;
+	return rows.map(toSubmission);
 }
 
-async function writeMeta(sub: Submission): Promise<void> {
-	const tmp = metaPath(sub.id) + '.tmp';
-	await fs.writeFile(tmp, JSON.stringify(sub, null, '\t'));
-	await fs.rename(tmp, metaPath(sub.id));
+/** One of the user's submissions with its code; another user's submission counts as missing. */
+export async function getSubmission(id: number, userId: number): Promise<{ submission: Submission; code: string } | null> {
+	if (!Number.isInteger(id) || id <= 0) return null;
+	const sql = db();
+	const [row] = await sql<(Row & { code: string })[]>`
+		select ${sql([...COLUMNS, 'code'])} from submissions where id = ${id} and user_id = ${userId}`;
+	return row ? { submission: toSubmission(row), code: row.code } : null;
 }
 
-/** Newest first. */
-export async function listSubmissions(slug?: string): Promise<Submission[]> {
-	const all = await Promise.all((await ids()).map(readMeta));
-	return all
-		.filter((s): s is Submission => s !== null && (!slug || s.slug === slug))
-		.sort((a, b) => b.id - a.id);
+export async function solvedSlugs(userId: number): Promise<Set<string>> {
+	const rows = await db()<{ slug: string }[]>`
+		select distinct slug from submissions where user_id = ${userId} and verdict = 'AC'`;
+	return new Set(rows.map((r) => r.slug));
 }
 
-export async function getSubmission(id: number): Promise<{ submission: Submission; code: string } | null> {
-	const submission = await readMeta(id);
-	if (!submission) return null;
-	const code = await fs.readFile(codePath(id), 'utf8').catch(() => '');
-	return { submission, code };
+export async function attemptedSlugs(userId: number): Promise<Set<string>> {
+	const rows = await db()<{ slug: string }[]>`select distinct slug from submissions where user_id = ${userId}`;
+	return new Set(rows.map((r) => r.slug));
 }
 
-export async function solvedSlugs(): Promise<Set<string>> {
-	return new Set((await listSubmissions()).filter((s) => s.verdict === 'AC').map((s) => s.slug));
-}
-
-export async function createSubmission(slug: string, code: string): Promise<number> {
-	await fs.mkdir(DIR, { recursive: true });
-	let id = Math.max(0, ...(await ids())) + 1;
-	for (;;) {
-		try {
-			await fs.mkdir(path.join(DIR, String(id)));
-			break;
-		} catch (e) {
-			if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
-			id += 1;
-		}
-	}
-	await fs.writeFile(codePath(id), code);
-	await writeMeta({ id, slug, created: new Date().toISOString(), verdict: 'QUEUED' });
-	enqueue(id);
-	return id;
+export async function createSubmission(userId: number, slug: string, code: string): Promise<number> {
+	const [row] = await db()<{ id: number }[]>`
+		insert into submissions (user_id, slug, code) values (${userId}, ${slug}, ${code}) returning id`;
+	enqueue(row.id);
+	return row.id;
 }
 
 // One submission is judged at a time: the Pi is small and timings must not disturb each other.
@@ -77,13 +81,37 @@ function enqueue(id: number): void {
 }
 
 async function judgeOne(id: number): Promise<void> {
-	const sub = await readMeta(id);
+	const sql = db();
+	const [sub] = await sql<{ slug: string; code: string }[]>`
+		update submissions set verdict = 'RUNNING' where id = ${id} returning slug, code`;
 	if (!sub) return;
-	await writeMeta({ ...sub, verdict: 'RUNNING' });
-	const result = await new Promise<Partial<Submission>>((resolve) => {
+
+	const dir = await mkdtemp(path.join(os.tmpdir(), 'luna-sub-'));
+	let result: Partial<Submission>;
+	try {
+		const file = path.join(dir, 'solution.py');
+		await writeFile(file, sub.code);
+		result = await runJudge(sub.slug, file);
+	} finally {
+		await rm(dir, { recursive: true, force: true });
+	}
+
+	await sql`
+		update submissions set
+			verdict = ${result.verdict ?? 'JUDGE_ERROR'},
+			n_tests = ${result.n_tests ?? null},
+			failed_test = ${result.failed_test ?? null},
+			max_time = ${result.max_time ?? null},
+			detail = ${result.detail ?? null},
+			tests = ${result.tests ? sql.json(result.tests) : null}
+		where id = ${id}`;
+}
+
+function runJudge(slug: string, file: string): Promise<Partial<Submission>> {
+	return new Promise((resolve) => {
 		execFile(
 			PYTHON,
-			[JUDGE, 'run', sub.slug, codePath(id)],
+			[JUDGE, 'run', slug, file],
 			{ cwd: ROOT, timeout: JUDGE_TIMEOUT_MS, maxBuffer: 16 * 1024 * 1024 },
 			(error, stdout, stderr) => {
 				if (!error) {
@@ -98,12 +126,11 @@ async function judgeOne(id: number): Promise<void> {
 			}
 		);
 	});
-	await writeMeta({ ...sub, ...result, id: sub.id, slug: sub.slug, created: sub.created });
 }
 
-/** After a restart, judge again whatever was waiting or running. */
+/** After a restart, judge again whatever was waiting or running, oldest first. */
 export async function resumePending(): Promise<void> {
-	for (const sub of (await listSubmissions()).reverse()) {
-		if (sub.verdict === 'QUEUED' || sub.verdict === 'RUNNING') enqueue(sub.id);
-	}
+	const rows = await db()<{ id: number }[]>`
+		select id from submissions where verdict in ('QUEUED', 'RUNNING') order by id`;
+	for (const { id } of rows) enqueue(id);
 }
