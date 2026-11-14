@@ -4,7 +4,7 @@
 Lunabitat là kho bài luyện Computer Vision kiểu Codeforces. Claude research và soạn đề theo chủ đề, độ khó, hoặc tương tự bài cũ. Mỗi bài có bộ chấm tự động: AC, WA, TLE, RTE, hoặc metric vượt ngưỡng. Bài thiếu data thì hệ thống gửi yêu cầu để bạn tự chụp quanh mình.
 
 - **Người dùng**: 1 người (owner).
-- **Đang ở**: chưa có phiên bản nào; repo mới khởi tạo (2026-11-14).
+- **Đang ở**: v0 chạy thật tại https://lunabitat.glowo.io.vn (Pi5, 2026-11-15), 30 bài; chờ bạn xác nhận phát hành v0 để sang v1 (dùng thử).
 - **Mảng (`area`)**: `problems` (kho đề, sinh đề), `judge` (bộ chấm), `web` (chạy trên Pi5), `compute` (máy RTX 5060 Ti, Colab, Kaggle).
 
 ## Cách làm việc với owner
