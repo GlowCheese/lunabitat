@@ -5,5 +5,10 @@ description = "A Codeforces-style practice judge for computer vision"
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.26"]
 
+# Extra libraries a problem may allow (`libraries: [opencv]` in problem.md, D-006).
+# Solutions run with numpy plus exactly the groups their problem lists; uv.lock pins the versions.
+[dependency-groups]
+opencv = ["opencv-python-headless>=4.10"]
+
 [tool.uv]
 package = false

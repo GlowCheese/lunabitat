@@ -1,6 +1,7 @@
 ---
 title: Find the Document Corners
 tier: 2
+libraries: [opencv]
 rating: 1500
 topics: [pipeline, segmentation, geometry]
 similar: [homography-dlt, count-coins]

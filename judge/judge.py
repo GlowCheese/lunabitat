@@ -3,6 +3,7 @@
     python3 judge/judge.py list                       every problem as JSON (frontmatter + statement)
     python3 judge/judge.py run <slug> <solution.py>   judge a solution, print the result as JSON
     python3 judge/judge.py verify [slug ...]          reference solutions must AC, wrong/ ones must not
+    python3 judge/judge.py envs [--prune]             build every problem's environment; --prune drops unused ones
 
 A problem lives in problems/<slug>/:
     problem.md   frontmatter + statement (markdown)
@@ -10,6 +11,9 @@ A problem lives in problems/<slug>/:
                  keys starting with "_" are hidden ground truth: passed to check.py, never to the solution
     ref.py       the reference solution
     check.py     optional: check(expected, got, args) -> (ok, message); default compares arrays
+                 problem.md frontmatter `libraries: [opencv]` lists the extra libraries allowed
+                 (dependency groups in pyproject.toml); solutions run in an environment with
+                 exactly numpy plus those (judge/envs.py, D-006)
     wrong/       optional: solutions that must fail; the filename starts with the verdict they
                  must get, e.g. tle_naive.py, wa_off_by_one.py, rte_shape.py
 
@@ -30,6 +34,8 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+
+import envs
 
 ROOT = Path(__file__).resolve().parent.parent
 PROBLEMS = Path(os.environ.get("LUNABITAT_PROBLEMS", ROOT / "problems"))
@@ -69,12 +75,15 @@ def _value(v: str):
     return v
 
 
-def load_problem(slug: str) -> dict:
+def load_problem(slug: str, with_env: bool = False) -> dict:
     folder = PROBLEMS / slug
     meta, statement = parse_frontmatter((folder / "problem.md").read_text(encoding="utf8"))
     meta = {**DEFAULTS, **meta, "slug": slug}
     meta["statement"] = statement
     meta["dir"] = folder
+    meta["libraries"] = envs.libraries(meta)
+    if with_env:
+        meta["python"] = envs.python_for(meta)
     return meta
 
 
@@ -98,7 +107,7 @@ def _import(path: Path, name: str):
 # ---------------------------------------------------------------- tests and expected outputs
 
 def _fingerprint(problem: dict) -> str:
-    h = hashlib.sha256()
+    h = hashlib.sha256(envs.key_of(problem["python"]).encode())
     for name in ("gen.py", "ref.py", "problem.md"):
         h.update((problem["dir"] / name).read_bytes())
     return h.hexdigest()[:16]
@@ -140,7 +149,7 @@ def _run(solution: Path, problem: dict, folder: Path, n: int, suffix: str, limit
     `check(i)` is called as soon as test i finishes and returns an error message for a wrong
     answer, so a wrong answer on test 2 is reported without running the remaining tests.
     """
-    cmd = [sys.executable, "-I", str(RUNNER), str(solution), str(problem["entry"]), str(folder), str(n), suffix, str(int(problem["mem_mb"]))]
+    cmd = [problem["python"], "-I", str(RUNNER), str(solution), str(problem["entry"]), str(folder), str(n), suffix, str(int(problem["mem_mb"]))]
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=tempfile.gettempdir())
     sel = selectors.DefaultSelector()
     sel.register(proc.stdout, selectors.EVENT_READ)
@@ -191,8 +200,9 @@ def _run(solution: Path, problem: dict, folder: Path, n: int, suffix: str, limit
         elif msg["status"] == "error":
             detail = msg.get("detail", "")
             if i < 0:
-                return finish("RTE", failed_test=0, detail="could not load the solution:\n" + detail)
+                return finish("RTE", failed_test=0, detail="could not load the solution:\n" + envs.explain_import_error(detail, problem))
             verdict = "MLE" if "MemoryError" in detail else "RTE"
+            detail = envs.explain_import_error(detail, problem)
             results.append({"test": i, "verdict": verdict})
             return finish(verdict, failed_test=i, detail=detail)
 
@@ -251,7 +261,7 @@ def default_check(expected, got, tol: float) -> tuple[bool, str]:
 
 
 def judge(slug: str, solution: Path) -> dict:
-    problem = load_problem(slug)
+    problem = load_problem(slug, with_env=True)
     folder, n, ref_times = prepare(problem)
     limits = [max(float(problem["tl_min"]), float(problem["tl_factor"]) * t) for t in ref_times]
 
@@ -299,21 +309,42 @@ def verify(slugs: list[str]) -> bool:
     return ok
 
 
+def build_envs(prune: bool) -> int:
+    keys = set()
+    for p in list_problems():
+        try:
+            python = envs.python_for(p)
+        except envs.EnvError as e:
+            print(f"{p['slug']}: {e}", file=sys.stderr)
+            return 1
+        keys.add(envs.key_of(python))
+        print(f"{p['slug']}: numpy{''.join(', ' + g for g in p['libraries'])}")
+    if prune:
+        for name in envs.prune(keys):
+            print(f"removed {name}")
+    return 0
+
+
 def main(argv: list[str]) -> int:
-    if argv and argv[0] in ("run", "verify"):
+    if argv and argv[0] in ("run", "verify", "envs"):
         try:
             import numpy  # noqa: F401
         except ImportError:
             print(f"numpy is not installed for {sys.executable}. Run `uv sync` at the repository root.", file=sys.stderr)
             return 3
-    if not argv or argv[0] not in ("list", "run", "verify"):
+    if not argv or argv[0] not in ("list", "run", "verify", "envs"):
         print(__doc__)
         return 2
     if argv[0] == "list":
         print(json.dumps(list_problems(), ensure_ascii=False))
         return 0
+    if argv[0] == "envs":
+        return build_envs("--prune" in argv)
     if argv[0] == "run":
-        print(json.dumps(judge(argv[1], Path(argv[2]).resolve())))
+        try:
+            print(json.dumps(judge(argv[1], Path(argv[2]).resolve())))
+        except envs.EnvError as e:
+            print(json.dumps({"verdict": "JUDGE_ERROR", "detail": str(e)}))
         return 0
     return 0 if verify(argv[1:]) else 1
 

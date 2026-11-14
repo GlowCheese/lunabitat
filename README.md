@@ -40,6 +40,18 @@ Environment variables (all optional):
 uv run judge/judge.py run box-iou my_solution.py
 ```
 
+## Libraries per problem
+
+A problem may allow extra libraries with `libraries: [opencv]` in its frontmatter. Each name is a dependency group in `pyproject.toml`; versions are pinned by `uv.lock`. Solutions (and the reference solution) run in an environment with numpy plus exactly those groups, built by uv under `.cache/envs/` and made read-only, so a library that is not allowed cannot be imported.
+
+```sh
+uv lock                                 # after adding or changing a group in pyproject.toml
+uv run judge/judge.py envs              # build every problem's environment ahead of time
+uv run judge/judge.py envs --prune      # also delete environments no problem uses any more
+```
+
+Set `LUNABITAT_ISOLATE=0` to run solutions with the judge's own Python instead (no isolation).
+
 ## Add a problem
 
 See the docstring at the top of `judge/judge.py` for the folder layout. A problem is published only when `uv run judge/judge.py verify <slug>` passes: the reference solution must AC and every solution in `wrong/` must get the verdict its filename starts with.

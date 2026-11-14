@@ -22,6 +22,8 @@ Owner ran it locally (2026-11-14): verify all AC, submissions judged AC and WA e
 
 **Problems**: 30 (25 tier 1, 5 tier 2), all verified with deliberate wrong solutions. Tier 2 uses hidden ground truth (`_` keys in `gen.py`) and percentage thresholds in `check.py`.
 
-**Next**: owner picks D-006 (OpenCV for tier 2); owner tries the new problems; then deploy on the Pi5. Ideas for more tier 2: seven-segment reader, panorama stitching, lane lines.
+**Libraries** (D-006): per-problem allowlist, isolated read-only uv environments in `judge/envs.py`; `count-coins`, `classify-shapes`, `document-corners` allow `opencv`. Tested here only with a simulated install (no network).
+
+**Next**: owner runs `uv lock` and `uv run judge/judge.py verify` (builds the environments); owner tries the new problems; then deploy on the Pi5. Ideas for more tier 2: seven-segment reader, panorama stitching, lane lines.
 
 **Traps**: cloud sessions may have no npm/PyPI access; test through the owner's dev server in the browser.

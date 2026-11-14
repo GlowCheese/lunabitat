@@ -5,6 +5,7 @@ export type Problem = {
 	rating: number;
 	topics: string[];
 	similar?: string[];
+	libraries: string[];
 	statement: string;
 	entry: string;
 };

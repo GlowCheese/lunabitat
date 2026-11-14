@@ -16,7 +16,13 @@
 			<h1>{data.problem.title}</h1>
 			<p class="muted">
 				tier {data.problem.tier} · rating <Rating rating={data.problem.rating} /> · implement
-				<code>{data.problem.entry}</code> in Python with numpy
+				<code>{data.problem.entry}</code> in Python
+			</p>
+			<p class="muted libraries">
+				allowed libraries:
+				{#each ['numpy', ...data.problem.libraries] as lib (lib)}
+					<code>{lib}</code>
+				{/each}
 			</p>
 		</header>
 		<div class="statement">
@@ -86,7 +92,11 @@
 	}
 	header p {
 		text-align: center;
-		margin: 0.25rem 0 1rem;
+		margin: 0.25rem 0 0;
+	}
+	header p.libraries {
+		margin-bottom: 1rem;
+		font-size: 0.9em;
 	}
 	.statement :global {
 		h2 {

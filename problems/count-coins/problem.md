@@ -1,6 +1,7 @@
 ---
 title: Count the Coins
 tier: 2
+libraries: [opencv]
 rating: 1300
 topics: [pipeline, segmentation, thresholding, connected-components]
 similar: [otsu-threshold, connected-components]

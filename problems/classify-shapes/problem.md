@@ -1,6 +1,7 @@
 ---
 title: Circle, Square or Triangle
 tier: 2
+libraries: [opencv]
 rating: 1400
 topics: [pipeline, shape, moments, classification]
 similar: [blob-moments]
