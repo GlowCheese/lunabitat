@@ -288,6 +288,12 @@ def verify(slugs: list[str]) -> bool:
 
 
 def main(argv: list[str]) -> int:
+    if argv and argv[0] in ("run", "verify"):
+        try:
+            import numpy  # noqa: F401
+        except ImportError:
+            print(f"numpy is not installed for {sys.executable}. Create the venv: python3 -m venv .venv && .venv/bin/pip install numpy", file=sys.stderr)
+            return 3
     if not argv or argv[0] not in ("list", "run", "verify"):
         print(__doc__)
         return 2

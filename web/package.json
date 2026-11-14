@@ -5,6 +5,7 @@
 	"type": "module",
 	"scripts": {
 		"dev": "vite dev",
+		"prepare": "svelte-kit sync || echo ''",
 		"build": "vite build",
 		"preview": "vite preview",
 		"start": "node build",

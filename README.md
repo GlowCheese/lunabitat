@@ -7,7 +7,8 @@ A Codeforces-style practice judge for computer vision. Problems live in `problem
 Needs Python 3.10+ with numpy, and Node 20+.
 
 ```sh
-python3 judge/judge.py verify          # every reference solution must AC
+python3 -m venv .venv && .venv/bin/pip install numpy   # the web app picks up .venv by itself
+.venv/bin/python judge/judge.py verify                  # every reference solution must AC
 cd web
 npm install
 npm run dev                            # http://localhost:5173
@@ -26,7 +27,7 @@ Environment variables (all optional):
 | --- | --- | --- |
 | `LUNABITAT_ROOT` | `..` (from `web/`) | Folder holding `judge/` and `problems/` |
 | `LUNABITAT_DATA` | `<root>/data` | Where submissions are stored |
-| `LUNABITAT_PYTHON` | `python3` | Python that runs the judge (point it at a venv with numpy) |
+| `LUNABITAT_PYTHON` | `<root>/.venv/bin/python` if it exists, else `python3` | Python that runs the judge (needs numpy) |
 
 ## Judge from the command line
 

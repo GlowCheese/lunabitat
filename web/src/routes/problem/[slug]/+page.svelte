@@ -31,7 +31,7 @@
 	<aside>
 		<form method="POST" enctype="multipart/form-data" class="panel submit">
 			<h3>Submit</h3>
-			<textarea name="code" rows="14" spellcheck="false" value={form?.code ?? data.starter}></textarea>
+			<textarea name="code" rows="14" spellcheck="false" wrap="off" value={form?.code ?? data.starter}></textarea>
 			<label class="muted">
 				or upload a .py file
 				<input type="file" name="file" accept=".py,text/x-python" />
@@ -116,6 +116,8 @@
 		font-family: var(--mono);
 		font-size: 0.85em;
 		tab-size: 4;
+		white-space: pre;
+		overflow-x: auto;
 	}
 	label {
 		display: grid;

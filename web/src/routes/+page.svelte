@@ -153,6 +153,10 @@
 		display: flex;
 		gap: 0.5rem;
 	}
+	.random .button {
+		display: block;
+		text-align: center;
+	}
 	.random p {
 		margin: 0.4rem 0 0;
 		font-size: 0.85em;
