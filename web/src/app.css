@@ -1,0 +1,132 @@
+:root {
+	--bg: #f4f5f7;
+	--panel: #fff;
+	--border: #d9dde3;
+	--text: #1f2328;
+	--muted: #6b7280;
+	--accent: #3b5998;
+	--ok: #0a8a0a;
+	--bad: #c0161b;
+	--warn: #b25e00;
+	--info: #6b7280;
+	--rating-gray: #808080;
+	--rating-green: #008000;
+	--rating-cyan: #03a89e;
+	--rating-blue: #0000ff;
+	--rating-violet: #a0a;
+	--rating-orange: #ff8c00;
+	--mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+	color-scheme: light;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--text);
+	font: 15px/1.55 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+a {
+	color: var(--accent);
+	text-decoration: none;
+}
+
+a:hover {
+	text-decoration: underline;
+}
+
+code,
+pre {
+	font-family: var(--mono);
+	font-size: 0.9em;
+}
+
+pre {
+	background: #f6f8fa;
+	border: 1px solid var(--border);
+	border-radius: 4px;
+	padding: 0.75rem 1rem;
+	overflow-x: auto;
+}
+
+:not(pre) > code {
+	background: #eef0f3;
+	padding: 0.1em 0.3em;
+	border-radius: 3px;
+}
+
+.panel {
+	background: var(--panel);
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	padding: 1rem 1.25rem;
+}
+
+table.grid {
+	width: 100%;
+	border-collapse: collapse;
+	background: var(--panel);
+}
+
+table.grid th,
+table.grid td {
+	border: 1px solid var(--border);
+	padding: 0.4rem 0.6rem;
+	text-align: left;
+	vertical-align: top;
+}
+
+table.grid th {
+	background: #eef0f3;
+	font-weight: 600;
+}
+
+table.grid tr.solved td {
+	background: #e9f7e9;
+}
+
+.tag {
+	display: inline-block;
+	font-size: 0.8em;
+	color: var(--muted);
+	border: 1px solid var(--border);
+	border-radius: 3px;
+	padding: 0 0.35em;
+	margin: 0.1em 0.2em 0.1em 0;
+	background: #fafbfc;
+}
+
+button,
+.button {
+	font: inherit;
+	background: var(--accent);
+	color: #fff;
+	border: 0;
+	border-radius: 4px;
+	padding: 0.4rem 0.9rem;
+	cursor: pointer;
+}
+
+button.secondary,
+.button.secondary {
+	background: #e5e7eb;
+	color: var(--text);
+}
+
+input,
+select,
+textarea {
+	font: inherit;
+	border: 1px solid var(--border);
+	border-radius: 4px;
+	padding: 0.3rem 0.5rem;
+	background: #fff;
+}
+
+.muted {
+	color: var(--muted);
+}

@@ -4,7 +4,7 @@ kind: feature
 title: Tìm bài luyện trong vài giây
 summary: Lọc kho bài theo chủ đề, độ khó, hoặc tìm bài tương tự một bài đã làm, để lúc nào muốn luyện cũng có bài ngay.
 level: owner
-status: accepted
+status: building
 area: problems
 version: v0
 updated: 2026-11-14
