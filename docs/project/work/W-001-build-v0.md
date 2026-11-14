@@ -18,6 +18,8 @@ updated: 2026-11-14
 
 **Done**: judge (`judge/judge.py`); 8 tier-1 problems verified with wrong solutions (`python3 judge/judge.py verify`); SvelteKit app in `web/` (problemset with filters and random pick, problem page with submit and similar problems, submissions, live verdict page); server modules exercised end to end against the real judge.
 
-**Next**: owner runs `npm install && npm run dev` (npm was blocked here, so the app has never been built: expect small fixes); grow to 30–50 problems, adding tier 2.
+Owner ran it locally (2026-11-14): verify all AC, submissions judged AC and WA end to end in the browser.
 
-**Traps**: npm is blocked in the cloud session that started this, so `web/` could not be installed or built there; components were checked with the Svelte autofixer only.
+**Next**: grow to 30–50 problems, adding tier 2; then deploy on the Pi5.
+
+**Traps**: cloud sessions may have no npm/PyPI access; test through the owner's dev server in the browser.
