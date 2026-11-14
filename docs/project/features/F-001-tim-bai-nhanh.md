@@ -4,10 +4,10 @@ kind: feature
 title: Tìm bài luyện trong vài giây
 summary: Lọc kho bài theo chủ đề, độ khó, hoặc tìm bài tương tự một bài đã làm, để lúc nào muốn luyện cũng có bài ngay.
 level: owner
-status: building
+status: shipped
 area: problems
 version: v0
-updated: 2026-11-14
+updated: 2026-11-15
 ---
 **Problem**: Chỗ khó nhất khi tự học CV là không biết hôm nay làm bài gì. Ma sát này làm bỏ luyện.
 **Story**: phục vụ thẳng axis: muốn là có bài ngay.

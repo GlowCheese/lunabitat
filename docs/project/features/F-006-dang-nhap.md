@@ -4,11 +4,11 @@ kind: feature
 title: Đăng nhập cơ bản
 summary: Đăng nhập bằng tên và mật khẩu; bài nộp gắn với tài khoản đã nộp.
 level: owner
-status: building
+status: shipped
 version: v0
 area: web
 links: [D-005]
-updated: 2026-11-14
+updated: 2026-11-15
 ---
 **Problem**: Web hiện ai vào cũng nộp bài và xem bài nộp được. Cần biết ai đang dùng, và chặn người lạ nếu web được mở ra ngoài mạng nhà.
 **Story**: giữ lịch sử luyện tập của bạn tách bạch; trước mắt chỉ có một người dùng.

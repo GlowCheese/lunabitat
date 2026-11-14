@@ -4,11 +4,11 @@ kind: feature
 title: Nộp bài là biết kết quả ngay
 summary: Mỗi bài có bộ chấm tự động trả về AC, WA, TLE, RTE, hoặc metric so với ngưỡng đạt, kèm lý do chưa đạt.
 level: owner
-status: building
+status: shipped
 area: judge
 links: [D-001, D-002]
 version: v0
-updated: 2026-11-14
+updated: 2026-11-15
 ---
 **Problem**: Học CV thiếu phản hồi: làm xong không biết mình đúng hay sai.
 **Story**: đúng phần "nộp là biết đạt hay chưa" của axis.
