@@ -130,8 +130,12 @@ def prepare(problem: dict) -> tuple[Path, int, list[float]]:
 
 # ---------------------------------------------------------------- running
 
-def _run(solution: Path, problem: dict, folder: Path, n: int, suffix: str, limits: list[float] | None) -> dict:
-    """Run a solution over all tests, stopping at the first failure. Without limits, never TLE."""
+def _run(solution: Path, problem: dict, folder: Path, n: int, suffix: str, limits: list[float] | None, check=None) -> dict:
+    """Run a solution over all tests, stopping at the first failure. Without limits, never TLE.
+
+    `check(i)` is called as soon as test i finishes and returns an error message for a wrong
+    answer, so a wrong answer on test 2 is reported without running the remaining tests.
+    """
     cmd = [sys.executable, "-I", str(RUNNER), str(solution), str(problem["entry"]), str(folder), str(n), suffix, str(int(problem["mem_mb"]))]
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=tempfile.gettempdir())
     sel = selectors.DefaultSelector()
@@ -175,6 +179,10 @@ def _run(solution: Path, problem: dict, folder: Path, n: int, suffix: str, limit
             if limits and msg["time"] > limits[i]:
                 results.append({"test": i, "verdict": "TLE", "time": msg["time"]})
                 return finish("TLE", failed_test=i)
+            message = check(i) if check else None
+            if message is not None:
+                results.append({"test": i, "verdict": "WA", "time": msg["time"]})
+                return finish("WA", failed_test=i, detail=message)
             results.append({"test": i, "verdict": "OK", "time": msg["time"]})
         elif msg["status"] == "error":
             detail = msg.get("detail", "")
@@ -193,25 +201,26 @@ def _run(solution: Path, problem: dict, folder: Path, n: int, suffix: str, limit
     return {"verdict": "AC", "tests": results}
 
 
-def _compare(problem: dict, folder: Path, n: int) -> dict | None:
-    """Compare the solution's outputs with the expected ones; return the first mismatch."""
+def _checker(problem: dict, expected_dir: Path, out_dir: Path):
+    """A per-test checker. Expected outputs stay in the cache, out of the solution's reach."""
     import numpy as np
 
     check_file = problem["dir"] / "check.py"
     custom = _import(check_file, f"check_{problem['slug']}").check if check_file.is_file() else None
     tol = float(problem["tolerance"])
-    for i in range(n):
-        expected = np.load(folder / f"{i}.expected.npy", allow_pickle=False)
-        got = np.load(folder / f"{i}.out.npy", allow_pickle=False)
+
+    def check(i: int) -> str | None:
+        expected = np.load(expected_dir / f"{i}.expected.npy", allow_pickle=False)
+        got = np.load(out_dir / f"{i}.out.npy", allow_pickle=False)
         if custom:
-            with np.load(folder / f"{i}.npz", allow_pickle=False) as data:
-                args = {k: v for k, v in data.items()}
+            with np.load(expected_dir / f"{i}.npz", allow_pickle=False) as data:
+                args = {k: (v.item() if v.ndim == 0 else v) for k, v in data.items()}
             ok, message = custom(expected, got, args)
         else:
             ok, message = default_check(expected, got, tol)
-        if not ok:
-            return {"test": i, "message": message}
-    return None
+        return None if ok else (message or "wrong answer")
+
+    return check
 
 
 def default_check(expected, got, tol: float) -> tuple[bool, str]:
@@ -242,20 +251,16 @@ def judge(slug: str, solution: Path) -> dict:
     with tempfile.TemporaryDirectory(prefix="luna-") as work:
         work = Path(work)
         for i in range(n):
-            os.link(folder / f"{i}.npz", work / f"{i}.npz") if _same_fs(folder, work) else shutil.copy(folder / f"{i}.npz", work)
+            if _same_fs(folder, work):
+                os.link(folder / f"{i}.npz", work / f"{i}.npz")
+            else:
+                shutil.copy(folder / f"{i}.npz", work)
         sol = work / "solution.py"
         shutil.copy(solution, sol)
-        res = _run(sol, problem, work, n, "out", limits)
-        res["n_tests"] = n
-        if res["verdict"] != "AC":
-            return res
-        for i in range(n):
-            shutil.copy(folder / f"{i}.expected.npy", work)
-        mismatch = _compare(problem, work, n)
-    if mismatch:
-        res["tests"] = res["tests"][: mismatch["test"]] + [{"test": mismatch["test"], "verdict": "WA", "time": res["tests"][mismatch["test"]]["time"]}]
-        return {**res, "verdict": "WA", "failed_test": mismatch["test"], "detail": mismatch["message"]}
-    res["max_time"] = max((t["time"] for t in res["tests"]), default=0.0)
+        res = _run(sol, problem, work, n, "out", limits, check=_checker(problem, folder, work))
+    res["n_tests"] = n
+    if res["verdict"] == "AC":
+        res["max_time"] = max((t["time"] for t in res["tests"]), default=0.0)
     return res
 
 
