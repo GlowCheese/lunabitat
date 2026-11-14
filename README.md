@@ -19,12 +19,40 @@ pnpm dev                                # http://localhost:5173
 
 `pnpm user:create` on an existing name resets its password and signs out its sessions.
 
-On the Raspberry Pi, build once and run the server:
+## Deploy (Raspberry Pi)
+
+The site runs as a systemd service under your own user, listening on `127.0.0.1:9293` only, and is published at `https://lunabitat.glowo.io.vn` through a Cloudflare Tunnel (D-007).
+
+First time, on the Pi:
 
 ```sh
-cd web && pnpm install && pnpm migrate && pnpm build
-HOST=0.0.0.0 PORT=3000 pnpm start       # node --env-file=.env build
+uv self update                                   # a uv that knows Python 3.14
+git clone https://github.com/GlowCheese/lunabitat ~/Programming/lunabitat
+cd ~/Programming/lunabitat
+cp web/.env.example web/.env                     # DATABASE_URL=postgres://lunabitat:…@localhost:5432/lunabitat
+deploy/update.sh                                 # install, migrate, build, prepare judge environments
+(cd web && pnpm user:create <name>)              # if the database has no account yet
+deploy/install-service.sh                        # install + start lunabitat.service (asks for sudo)
 ```
+
+Then add the hostname to the tunnel in `/etc/cloudflared/config.yml`, above the final catch-all rule:
+
+```yaml
+ingress:
+  - hostname: lunabitat.glowo.io.vn
+    service: http://localhost:9293
+  # … other hostnames …
+  - service: http_status:404
+```
+
+```sh
+cloudflared tunnel route dns <tunnel-name> lunabitat.glowo.io.vn   # once, creates the DNS record
+sudo systemctl restart cloudflared
+```
+
+Every later update: `deploy/update.sh` (add `--verify` to re-check all problems). Logs: `journalctl -u lunabitat -f`.
+
+Run the service as a normal user, never root: root ignores the read-only judge environments.
 
 Environment variables (all optional):
 

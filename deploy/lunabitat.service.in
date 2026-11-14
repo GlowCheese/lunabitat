@@ -1,0 +1,28 @@
+# Rendered by deploy/install-service.sh into /etc/systemd/system/lunabitat.service.
+[Unit]
+Description=Lunabitat — computer vision practice judge
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+# A normal user, never root: root ignores the read-only solution environments (D-006).
+User=@USER@
+WorkingDirectory=@REPO@/web
+Environment=PATH=@PATH@
+# Only the Pi itself can reach the port; the outside world comes through cloudflared (D-007).
+Environment=HOST=127.0.0.1
+Environment=PORT=@PORT@
+# The public URL: SvelteKit checks form posts against it and sets secure cookies for https.
+Environment=ORIGIN=@ORIGIN@
+# Real client address for the login throttle (cloudflared connects from localhost).
+Environment=ADDRESS_HEADER=cf-connecting-ip
+ExecStart=@NODE@ --env-file=.env build
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

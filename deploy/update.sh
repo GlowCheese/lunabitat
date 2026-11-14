@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Brings this checkout up to date and restarts the service.
+# Usage: deploy/update.sh [--verify]     (--verify also re-checks every problem, slow on a Pi)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+git pull --ff-only
+uv sync --frozen
+uv run judge/judge.py envs --prune
+if [ "${1:-}" = "--verify" ]; then
+	uv run judge/judge.py verify
+fi
+
+(
+	cd web
+	pnpm install --frozen-lockfile
+	pnpm migrate
+	pnpm build
+)
+
+if systemctl cat lunabitat >/dev/null 2>&1; then
+	sudo systemctl restart lunabitat
+	sleep 2
+	systemctl --no-pager --lines=5 status lunabitat
+else
+	echo "Built. The service is not installed yet: run deploy/install-service.sh"
+fi
