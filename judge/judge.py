@@ -292,7 +292,7 @@ def main(argv: list[str]) -> int:
         try:
             import numpy  # noqa: F401
         except ImportError:
-            print(f"numpy is not installed for {sys.executable}. Create the venv: python3 -m venv .venv && .venv/bin/pip install numpy", file=sys.stderr)
+            print(f"numpy is not installed for {sys.executable}. Run `uv sync` at the repository root.", file=sys.stderr)
             return 3
     if not argv or argv[0] not in ("list", "run", "verify"):
         print(__doc__)

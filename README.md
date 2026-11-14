@@ -4,11 +4,11 @@ A Codeforces-style practice judge for computer vision. Problems live in `problem
 
 ## Run it
 
-Needs Python 3.10+ with numpy, and Node 20+.
+Needs [uv](https://docs.astral.sh/uv/) (Python 3.10+) and Node 20+.
 
 ```sh
-python3 -m venv .venv && .venv/bin/pip install numpy   # the web app picks up .venv by itself
-.venv/bin/python judge/judge.py verify                  # every reference solution must AC
+uv sync                                 # creates .venv; the web app picks it up by itself
+uv run judge/judge.py verify            # every reference solution must AC
 cd web
 npm install
 npm run dev                            # http://localhost:5173
@@ -32,9 +32,9 @@ Environment variables (all optional):
 ## Judge from the command line
 
 ```sh
-python3 judge/judge.py run box-iou my_solution.py
+uv run judge/judge.py run box-iou my_solution.py
 ```
 
 ## Add a problem
 
-See the docstring at the top of `judge/judge.py` for the folder layout. A problem is published only when `python3 judge/judge.py verify <slug>` passes: the reference solution must AC and every solution in `wrong/` must get the verdict its filename starts with.
+See the docstring at the top of `judge/judge.py` for the folder layout. A problem is published only when `uv run judge/judge.py verify <slug>` passes: the reference solution must AC and every solution in `wrong/` must get the verdict its filename starts with.
