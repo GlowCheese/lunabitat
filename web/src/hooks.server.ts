@@ -1,5 +1,6 @@
 import { redirect, type Handle, type ServerInit } from '@sveltejs/kit';
 import { SESSION_COOKIE, clearSessionCookie, setSessionCookie, validateSession } from '$lib/server/auth';
+import { accessEnabled, verifyAccessToken } from '$lib/server/cfaccess';
 import { resumePending } from '$lib/server/submissions';
 
 export const init: ServerInit = async () => {
@@ -8,8 +9,20 @@ export const init: ServerInit = async () => {
 
 const PUBLIC_PATHS = new Set(['/login']);
 
-// F-006 option A: every page needs a signed-in user.
+// D-007: in production every request must carry a valid Cloudflare Access token.
+// F-006 option A: and every page needs a signed-in user.
 export const handle: Handle = async ({ event, resolve }) => {
+	if (accessEnabled()) {
+		const accessToken = event.request.headers.get('cf-access-jwt-assertion');
+		let ok = false;
+		try {
+			ok = accessToken !== null && (await verifyAccessToken(accessToken));
+		} catch (e) {
+			console.error('Cloudflare Access check failed', e);
+		}
+		if (!ok) return new Response('Forbidden: this request did not come through Cloudflare Access.', { status: 403 });
+	}
+
 	const token = event.cookies.get(SESSION_COOKIE);
 	event.locals.user = null;
 	if (token) {

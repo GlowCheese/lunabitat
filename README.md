@@ -50,6 +50,17 @@ cloudflared tunnel route dns <tunnel-name> lunabitat.glowo.io.vn   # once, creat
 sudo systemctl restart cloudflared
 ```
 
+### Cloudflare Access (required)
+
+The hostname must sit behind Cloudflare Access (D-007). In the Cloudflare Zero Trust dashboard, add a **self-hosted application** for `lunabitat.glowo.io.vn` with an **Allow** policy that includes only your email (one-time PIN login is enough). Then copy two values into the Pi's `web/.env`:
+
+```
+CF_ACCESS_TEAM_DOMAIN=<team>.cloudflareaccess.com   # Zero Trust → Settings → team domain
+CF_ACCESS_AUD=<Application Audience (AUD) tag>      # the application's Overview / Basic information
+```
+
+and restart (`sudo systemctl restart lunabitat`). With these set, the app verifies the Access token on every request and answers 403 to anything that did not pass through Access. Leave them empty on your development machine.
+
 Every later update: `deploy/update.sh` (add `--verify` to re-check all problems). Logs: `journalctl -u lunabitat -f`.
 
 Run the service as a normal user, never root: root ignores the read-only judge environments.

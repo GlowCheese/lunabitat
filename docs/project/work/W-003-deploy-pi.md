@@ -12,6 +12,8 @@ updated: 2026-11-14
 
 **Done**: `deploy/lunabitat.service.in`, `deploy/install-service.sh`, `deploy/update.sh`, login throttle (`web/src/lib/server/ratelimit.ts`), README Deploy section. Not run on the Pi yet.
 
-**Next**: owner follows README Deploy on the Pi and adds the cloudflared ingress rule.
+Cloudflare Access JWT check in `web/src/lib/server/cfaccess.ts` (on when `CF_ACCESS_TEAM_DOMAIN` and `CF_ACCESS_AUD` are set), tested with generated keys.
+
+**Next**: owner creates the Access application, fills the two values in the Pi's `web/.env`, follows README Deploy, adds the cloudflared ingress rule.
 
 **Traps**: uv 0.8.17 on the Pi may predate Python 3.14 final: `uv self update`. Node comes from the user's shell, so the unit starts it through a login shell.
