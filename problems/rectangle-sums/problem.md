@@ -1,0 +1,33 @@
+---
+title: Rectangle Sums
+tier: 1
+rating: 900
+topics: [integral-image, prefix-sums, vectorization]
+similar: [box-filter]
+tolerance: 1e-6
+---
+Answer many "what is the sum of this rectangle?" queries on one image. With a 2D prefix-sum table (an **integral image**), each query costs four lookups whatever the rectangle's size.
+
+Each query is `[y0, x0, y1, x1]` and asks for the sum of `image[y0:y1, x0:x1]` (half-open, like Python slicing). Empty rectangles (`y0 == y1` or `x0 == x1`) sum to 0.
+
+## Task
+
+```python
+def solve(image: np.ndarray, rects: np.ndarray) -> np.ndarray
+```
+
+- `image` has shape `(H, W)`, values in `[0, 1]`, `1 ≤ H, W ≤ 2000`.
+- `rects` has shape `(Q, 4)`, integers with `0 ≤ y0 ≤ y1 ≤ H`, `0 ≤ x0 ≤ x1 ≤ W`, `1 ≤ Q ≤ 200 000`.
+- Return a `(Q,)` array of sums.
+
+## Example
+
+```python
+image = np.array([[1, 2], [3, 4]], float)
+rects = np.array([[0, 0, 2, 2], [1, 0, 2, 2], [0, 1, 1, 2], [1, 1, 1, 2]])
+solve(image, rects)  # [10, 7, 2, 0]
+```
+
+## Note
+
+Answer all queries at once with fancy indexing into the table; a Python loop over 200 000 queries is too slow.
