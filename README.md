@@ -4,20 +4,20 @@ A Codeforces-style practice judge for computer vision. Problems live in `problem
 
 ## Run it
 
-Needs [uv](https://docs.astral.sh/uv/) (Python 3.10+) and Node 20+.
+Needs [uv](https://docs.astral.sh/uv/) (Python 3.10+), Node 20+ and [pnpm](https://pnpm.io).
 
 ```sh
 uv sync                                 # creates .venv; the web app picks it up by itself
 uv run judge/judge.py verify            # every reference solution must AC
 cd web
-npm install
-npm run dev                            # http://localhost:5173
+pnpm install
+pnpm dev                                # http://localhost:5173
 ```
 
 On the Raspberry Pi, build once and run the server:
 
 ```sh
-cd web && npm install && npm run build
+cd web && pnpm install && pnpm build
 HOST=0.0.0.0 PORT=3000 node build
 ```
 
