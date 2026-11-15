@@ -1,0 +1,34 @@
+---
+title: Percentile Contrast Stretch
+tier: 1
+rating: 900
+topics: [intensity, normalization]
+similar: [histogram-equalization]
+tolerance: 1e-9
+---
+A min–max stretch is ruined by a single hot pixel. A **percentile stretch** ignores the extremes: map the `p`-th percentile to 0, the `(100 − p)`-th to 1, and clip what falls outside.
+
+```
+lo = percentile(image, p)        hi = percentile(image, 100 − p)
+out = clip((image − lo) / (hi − lo), 0, 1)
+```
+
+Percentiles use numpy's default (linear interpolation), i.e. `np.percentile(image, p)`. If `hi == lo`, return all zeros.
+
+## Task
+
+```python
+def solve(image: np.ndarray, p: float) -> np.ndarray
+```
+
+- `image` has shape `(H, W)`, real values, `1 ≤ H, W ≤ 2048`; `0 ≤ p < 50`.
+- Return the `(H, W)` stretched image.
+
+## Example
+
+```python
+image = np.arange(100, dtype=float)[None, :]   # 0, 1, …, 99 ...
+image[0, -1] = 1000                            # ... with one hot pixel at the end
+solve(image, 0)[0, 50]   # 0.05: lo = 0, hi = 1000, everything is squashed near 0
+solve(image, 5)[0, 50]   # ≈ 0.506: lo = 4.95, hi = 94.05, the hot pixel is clipped to 1
+```
