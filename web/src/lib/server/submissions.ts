@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -75,9 +75,21 @@ export async function createSubmission(userId: number, slug: string, code: strin
 
 // One submission is judged at a time: the Pi is small and timings must not disturb each other.
 let queue: Promise<void> = Promise.resolve();
+let running: ChildProcess | null = null;
+let stopping = false;
 
 function enqueue(id: number): void {
-	queue = queue.then(() => judgeOne(id)).catch((e) => console.error(`judging ${id} failed`, e));
+	queue = queue.then(() => (stopping ? undefined : judgeOne(id))).catch((e) => console.error(`judging ${id} failed`, e));
+}
+
+/**
+ * On shutdown: stop taking work and kill the judge in progress with its whole process group
+ * (judge.py and the solution it runs). The interrupted submission stays RUNNING in the
+ * database and is judged again by resumePending() on the next start.
+ */
+export function stopJudging(): void {
+	stopping = true;
+	if (running) killGroup(running);
 }
 
 async function judgeOne(id: number): Promise<void> {
@@ -95,6 +107,7 @@ async function judgeOne(id: number): Promise<void> {
 	} finally {
 		await rm(dir, { recursive: true, force: true });
 	}
+	if (stopping) return; // killed by shutdown: leave it RUNNING so the next start re-judges it
 
 	await sql`
 		update submissions set
@@ -109,23 +122,41 @@ async function judgeOne(id: number): Promise<void> {
 
 function runJudge(slug: string, file: string): Promise<Partial<Submission>> {
 	return new Promise((resolve) => {
-		execFile(
-			PYTHON,
-			[JUDGE, 'run', slug, file],
-			{ cwd: ROOT, timeout: JUDGE_TIMEOUT_MS, maxBuffer: 16 * 1024 * 1024 },
-			(error, stdout, stderr) => {
-				if (!error) {
-					try {
-						resolve(JSON.parse(stdout) as Partial<Submission>);
-						return;
-					} catch {
-						// fall through to a judge error
-					}
+		// detached: its own process group, so killing the group also kills the solution it runs.
+		const child = spawn(PYTHON, [JUDGE, 'run', slug, file], { cwd: ROOT, detached: true });
+		running = child;
+		const out: Buffer[] = [];
+		const err: Buffer[] = [];
+		child.stdout.on('data', (d: Buffer) => out.push(d));
+		child.stderr.on('data', (d: Buffer) => err.push(d));
+		const timer = setTimeout(() => killGroup(child), JUDGE_TIMEOUT_MS);
+		const done = (error: unknown) => {
+			clearTimeout(timer);
+			running = null;
+			const stdout = Buffer.concat(out).toString('utf8');
+			const stderr = Buffer.concat(err).toString('utf8');
+			if (!error) {
+				try {
+					resolve(JSON.parse(stdout) as Partial<Submission>);
+					return;
+				} catch {
+					// fall through to a judge error
 				}
-				resolve({ verdict: 'JUDGE_ERROR', detail: (stderr || String(error ?? '')).slice(-4000) });
 			}
-		);
+			resolve({ verdict: 'JUDGE_ERROR', detail: (stderr || String(error ?? '')).slice(-4000) });
+		};
+		child.on('error', done);
+		child.on('close', (code, signal) => done(code === 0 ? null : `judge exited with ${signal ?? `code ${code}`}`));
 	});
+}
+
+function killGroup(child: ChildProcess): void {
+	if (!child.pid) return;
+	try {
+		process.kill(-child.pid, 'SIGKILL');
+	} catch {
+		// already gone
+	}
 }
 
 /** After a restart, judge again whatever was waiting or running, oldest first. */

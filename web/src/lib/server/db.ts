@@ -11,3 +11,12 @@ export function db(): postgres.Sql {
 	}
 	return client;
 }
+
+/** Close the pool; open connections would otherwise keep the process alive after shutdown. */
+export async function closeDb(): Promise<void> {
+	if (client) {
+		const c = client;
+		client = null;
+		await c.end({ timeout: 5 });
+	}
+}

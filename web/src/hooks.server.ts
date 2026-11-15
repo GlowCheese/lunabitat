@@ -1,9 +1,16 @@
 import { redirect, type Handle, type ServerInit } from '@sveltejs/kit';
 import { SESSION_COOKIE, clearSessionCookie, setSessionCookie, validateSession } from '$lib/server/auth';
 import { accessEnabled, verifyAccessToken } from '$lib/server/cfaccess';
-import { resumePending } from '$lib/server/submissions';
+import { closeDb } from '$lib/server/db';
+import { resumePending, stopJudging } from '$lib/server/submissions';
 
 export const init: ServerInit = async () => {
+	// adapter-node already handles SIGTERM: it stops accepting requests and closes connections,
+	// then emits this event. What is left is ours: the judge in progress and the database pool.
+	(process as NodeJS.EventEmitter).once('sveltekit:shutdown', async () => {
+		stopJudging();
+		await closeDb();
+	});
 	await resumePending();
 };
 

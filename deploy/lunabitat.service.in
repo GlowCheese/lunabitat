@@ -17,6 +17,10 @@ Environment=PORT=@PORT@
 Environment=ORIGIN=@ORIGIN@
 # Real client address for the login throttle (cloudflared connects from localhost).
 Environment=ADDRESS_HEADER=cf-connecting-ip
+# Graceful stop: adapter-node gives open connections this many seconds, then the app closes
+# the judge and the database pool (hooks.server.ts). systemd waits a bit longer before SIGKILL.
+Environment=SHUTDOWN_TIMEOUT=10
+TimeoutStopSec=20
 ExecStart=@NODE@ --env-file=.env build
 Restart=on-failure
 RestartSec=3
