@@ -4,6 +4,7 @@ tier: 1
 rating: 800
 topics: [integral-image, prefix-sums]
 tolerance: 1e-9
+tl_factor: 3
 ---
 The **integral image** (summed-area table) stores, at each position, the sum of everything above and to the left. Once you have it, the sum of any rectangle takes four lookups, which is the trick behind box filters, fast template matching and the Viola–Jones face detector.
 
