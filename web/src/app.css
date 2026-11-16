@@ -23,6 +23,11 @@
 	box-sizing: border-box;
 }
 
+/* Reserve the scrollbar's width on every page, so switching between a long and a short page does not shift the layout sideways. */
+html {
+	scrollbar-gutter: stable;
+}
+
 body {
 	margin: 0;
 	background: var(--bg);
