@@ -4,7 +4,7 @@
  * hostname pointed at this port, a misconfigured tunnel) is refused anyway.
  * Enabled when CF_ACCESS_TEAM_DOMAIN and CF_ACCESS_AUD are set (production only).
  */
-import { createPublicKey, verify, type KeyObject } from 'node:crypto';
+import { createPublicKey, verify, type JsonWebKey, type KeyObject } from 'node:crypto';
 import { env } from '$env/dynamic/private';
 
 const CERTS_TTL_MS = 60 * 60 * 1000;
