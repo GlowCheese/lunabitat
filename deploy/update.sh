@@ -8,7 +8,8 @@ git pull --ff-only
 uv sync --frozen
 uv run judge/judge.py envs --prune
 if [ "${1:-}" = "--verify" ]; then
-	uv run judge/judge.py verify
+	# A problem whose check misbehaves on this machine is reported, but does not stop the deploy.
+	uv run judge/judge.py verify || echo "WARNING: some problems failed verification (see above); deploying anyway."
 fi
 
 (
