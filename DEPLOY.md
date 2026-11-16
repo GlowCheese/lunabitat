@@ -64,7 +64,7 @@ One-time setup on the Pi:
 
 2. **Re-render the service** so it points at node's real path (a node path under `/run/user/…`, from fnm, disappears at reboot): `deploy/install-service.sh`.
 
-3. **Register the runner.** On GitHub: repository **Settings → Actions → Runners → New self-hosted runner**, pick **Linux / ARM64**, and run the download commands it shows in `~/actions-runner`. Then configure it with the label the workflow expects (the token is on that page; don't share it):
+3. **Register the runner.** On GitHub: repository **Settings → Actions → Runners → New self-hosted runner**, pick **Linux / ARM64**, and run the download commands it shows **from your home directory** (`cd ~` first: the runner must not live inside the repository). Then configure it with the label the workflow expects (the token is on that page; don't share it):
 
    ```sh
    cd ~/actions-runner
@@ -74,8 +74,11 @@ One-time setup on the Pi:
 4. **Give the runner a PATH with node, pnpm and uv** (it does not read your shell profile):
 
    ```sh
-   echo "$(dirname "$(readlink -f "$(command -v node)")"):$(dirname "$(command -v pnpm)"):$(dirname "$(readlink -f "$(command -v uv)")"):/usr/local/bin:/usr/bin:/bin" > ~/actions-runner/.path
+   echo "$(dirname "$(readlink -f "$(command -v node)")"):$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin" > ~/actions-runner/.path
+   PATH="$(cat ~/actions-runner/.path)" bash -c 'command -v node pnpm uv'    # must print three paths
    ```
+
+   Use node's real directory (pnpm lives there too when installed with corepack or npm), never a `/run/user/…` path from fnm: it is gone after a reboot.
 
 5. **Run it as a service** under your user: `cd ~/actions-runner && sudo ./svc.sh install "$(id -un)" && sudo ./svc.sh start`.
 
