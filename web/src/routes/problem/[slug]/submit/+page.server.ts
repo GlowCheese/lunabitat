@@ -1,19 +1,15 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { requireUser } from '$lib/server/guard';
 import { getProblem, starterCode } from '$lib/server/problems';
-import { createSubmission, listSubmissions } from '$lib/server/submissions';
+import { createSubmission } from '$lib/server/submissions';
 import type { Actions, PageServerLoad } from './$types';
 
 const MAX_CODE_BYTES = 256 * 1024;
 
-export const load: PageServerLoad = async ({ params, locals }) => {
-	const user = requireUser(locals);
+export const load: PageServerLoad = async ({ params }) => {
 	const problem = await getProblem(params.slug);
 	if (!problem) error(404, 'Problem not found');
-	return {
-		starter: starterCode(problem),
-		submissions: await listSubmissions(user.id, problem.slug, 10)
-	};
+	return { starter: starterCode(problem) };
 };
 
 export const actions: Actions = {

@@ -1,6 +1,5 @@
 <script lang="ts">
 	import Rating from '$lib/Rating.svelte';
-	import Verdict from '$lib/Verdict.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -12,6 +11,15 @@
 
 <div class="layout">
 	<article class="panel">
+		<header>
+			<h1>{data.problem.title}</h1>
+			<p class="muted">
+				tier {data.problem.tier} · rating <Rating rating={data.problem.rating} /> · allowed libraries:
+				{#each ['numpy', ...data.problem.libraries] as lib (lib)}
+					<code>{lib}</code>
+				{/each}
+			</p>
+		</header>
 		<div class="statement">
 			<!-- Statements are files in this repository, so their HTML is trusted. -->
 			{@html data.html}
@@ -21,71 +29,52 @@
 		</footer>
 	</article>
 
-	<aside>
-		<a class="button submit" href="/problem/{data.problem.slug}/submit">Submit a solution →</a>
-
-		{#if data.submissions.length}
-			<div class="panel">
-				<h3>Your submissions</h3>
-				<ul>
-					{#each data.submissions as s (s.id)}
-						<li>
-							<a href="/submission/{s.id}">#{s.id}</a>
-							<Verdict verdict={s.verdict} failedTest={s.failed_test} />
-						</li>
-					{/each}
-				</ul>
-			</div>
-		{/if}
-
-		{#if data.similar.length}
-			<div class="panel">
-				<h3>Similar problems</h3>
-				<ul>
-					{#each data.similar as p (p.slug)}
-						<li><a href="/problem/{p.slug}">{p.title}</a> <Rating rating={p.rating} /></li>
-					{/each}
-				</ul>
-			</div>
-		{/if}
-	</aside>
+	{#if data.similar.length}
+		<aside class="panel">
+			<h3>Similar problems</h3>
+			<ul>
+				{#each data.similar as p (p.slug)}
+					<li><a href="/problem/{p.slug}">{p.title}</a> <Rating rating={p.rating} /></li>
+				{/each}
+			</ul>
+		</aside>
+	{/if}
 </div>
 
 <style>
 	.layout {
 		display: grid;
-		grid-template-columns: 1fr 280px;
+		grid-template-columns: minmax(0, 1fr) 260px;
 		gap: 1.25rem;
 		align-items: start;
 	}
 	@media (max-width: 900px) {
 		.layout {
-			grid-template-columns: 1fr;
+			grid-template-columns: minmax(0, 1fr);
 		}
+	}
+	header {
+		text-align: center;
+		margin-bottom: 1rem;
+	}
+	h1 {
+		margin: 0;
+		font-size: 1.5rem;
+	}
+	header p {
+		margin: 0.3rem 0 0;
+		font-size: 0.9em;
 	}
 	.statement :global {
 		h2 {
 			font-size: 1.1rem;
 			margin: 1.4rem 0 0.4rem;
 		}
-		> :first-child {
-			margin-top: 0;
-		}
 	}
 	footer {
 		margin-top: 1.5rem;
 		padding-top: 0.75rem;
 		border-top: 1px solid var(--border);
-	}
-	aside {
-		display: grid;
-		gap: 1rem;
-	}
-	.submit {
-		text-align: center;
-		font-weight: 600;
-		padding: 0.6rem 1rem;
-		text-decoration: none;
 	}
 	h3 {
 		margin: 0 0 0.5rem;
