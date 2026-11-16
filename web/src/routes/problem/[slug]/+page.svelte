@@ -3,7 +3,7 @@
 	import Verdict from '$lib/Verdict.svelte';
 	import type { PageProps } from './$types';
 
-	let { data, form }: PageProps = $props();
+	let { data }: PageProps = $props();
 </script>
 
 <svelte:head>
@@ -12,19 +12,6 @@
 
 <div class="layout">
 	<article class="panel">
-		<header>
-			<h1>{data.problem.title}</h1>
-			<p class="muted">
-				tier {data.problem.tier} · rating <Rating rating={data.problem.rating} /> · implement
-				<code>{data.problem.entry}</code> in Python
-			</p>
-			<p class="muted libraries">
-				allowed libraries:
-				{#each ['numpy', ...data.problem.libraries] as lib (lib)}
-					<code>{lib}</code>
-				{/each}
-			</p>
-		</header>
 		<div class="statement">
 			<!-- Statements are files in this repository, so their HTML is trusted. -->
 			{@html data.html}
@@ -35,16 +22,7 @@
 	</article>
 
 	<aside>
-		<form method="POST" enctype="multipart/form-data" class="panel submit">
-			<h3>Submit</h3>
-			<textarea name="code" rows="14" spellcheck="false" wrap="off" value={form?.code ?? data.starter}></textarea>
-			<label class="muted">
-				or upload a .py file
-				<input type="file" name="file" accept=".py,text/x-python" />
-			</label>
-			{#if form?.message}<p class="error">{form.message}</p>{/if}
-			<button>Submit</button>
-		</form>
+		<a class="button submit" href="/problem/{data.problem.slug}/submit">Submit a solution →</a>
 
 		{#if data.submissions.length}
 			<div class="panel">
@@ -76,7 +54,7 @@
 <style>
 	.layout {
 		display: grid;
-		grid-template-columns: 1fr 360px;
+		grid-template-columns: 1fr 280px;
 		gap: 1.25rem;
 		align-items: start;
 	}
@@ -85,23 +63,13 @@
 			grid-template-columns: 1fr;
 		}
 	}
-	h1 {
-		margin: 0;
-		font-size: 1.5rem;
-		text-align: center;
-	}
-	header p {
-		text-align: center;
-		margin: 0.25rem 0 0;
-	}
-	header p.libraries {
-		margin-bottom: 1rem;
-		font-size: 0.9em;
-	}
 	.statement :global {
 		h2 {
 			font-size: 1.1rem;
 			margin: 1.4rem 0 0.4rem;
+		}
+		> :first-child {
+			margin-top: 0;
 		}
 	}
 	footer {
@@ -113,30 +81,15 @@
 		display: grid;
 		gap: 1rem;
 	}
+	.submit {
+		text-align: center;
+		font-weight: 600;
+		padding: 0.6rem 1rem;
+		text-decoration: none;
+	}
 	h3 {
 		margin: 0 0 0.5rem;
 		font-size: 1rem;
-	}
-	.submit {
-		display: grid;
-		gap: 0.6rem;
-	}
-	textarea {
-		width: 100%;
-		font-family: var(--mono);
-		font-size: 0.85em;
-		tab-size: 4;
-		white-space: pre;
-		overflow-x: auto;
-	}
-	label {
-		display: grid;
-		gap: 0.2rem;
-		font-size: 0.85em;
-	}
-	.error {
-		color: var(--bad);
-		margin: 0;
 	}
 	ul {
 		list-style: none;
