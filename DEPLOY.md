@@ -47,3 +47,38 @@ sudo systemctl restart cloudflared
 Every later update: `deploy/update.sh` (add `--verify` to re-check all problems). Logs: `journalctl -u lunabitat -f`.
 
 Run the service as a normal user, never root: root ignores the read-only judge environments.
+
+## Automatic deploys (D-008)
+
+GitHub Actions (`.github/workflows/ci.yml`) checks every pull request: `web` runs `pnpm check` and `pnpm build`, `judge` runs `judge.py verify`. When both pass on `main`, the `deploy` job runs `deploy/update.sh` on a self-hosted runner on the Pi. The runner only makes outbound connections to GitHub; no port is opened. `update.sh` builds into `web/build.new` and swaps it in, so a failed build leaves the running site alone.
+
+One-time setup on the Pi:
+
+1. **Let the deploy restart the service without a password** (only this one command):
+
+   ```sh
+   echo "$(id -un) ALL=(root) NOPASSWD: $(command -v systemctl) restart lunabitat" | sudo tee /etc/sudoers.d/lunabitat
+   sudo chmod 440 /etc/sudoers.d/lunabitat
+   sudo visudo -cf /etc/sudoers.d/lunabitat          # must print "parsed OK"
+   ```
+
+2. **Re-render the service** so it points at node's real path (a node path under `/run/user/…`, from fnm, disappears at reboot): `deploy/install-service.sh`.
+
+3. **Register the runner.** On GitHub: repository **Settings → Actions → Runners → New self-hosted runner**, pick **Linux / ARM64**, and run the download commands it shows in `~/actions-runner`. Then configure it with the label the workflow expects (the token is on that page; don't share it):
+
+   ```sh
+   cd ~/actions-runner
+   ./config.sh --url https://github.com/GlowCheese/lunabitat --token <TOKEN> --name pi5 --labels pi5 --unattended
+   ```
+
+4. **Give the runner a PATH with node, pnpm and uv** (it does not read your shell profile):
+
+   ```sh
+   echo "$(dirname "$(readlink -f "$(command -v node)")"):$(dirname "$(command -v pnpm)"):$(dirname "$(readlink -f "$(command -v uv)")"):/usr/local/bin:/usr/bin:/bin" > ~/actions-runner/.path
+   ```
+
+5. **Run it as a service** under your user: `cd ~/actions-runner && sudo ./svc.sh install "$(id -un)" && sudo ./svc.sh start`.
+
+6. **Protect `main`.** Repository **Settings → Rules → Rulesets → New branch ruleset** for `main`: require a pull request before merging, and require the status checks `web` and `judge` (they can be picked once the workflow has run once).
+
+After that, merging a pull request is the deploy: watch it in the **Actions** tab. GitHub emails you when a run fails (Settings → Notifications → Actions). Runner logs: `journalctl -u 'actions.runner.*' -f`.

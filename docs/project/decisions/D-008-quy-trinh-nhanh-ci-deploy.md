@@ -2,9 +2,9 @@
 id: D-008
 kind: decision
 title: Quy trình nhánh, kiểm tra tự động và tự deploy lên Pi
-summary: Mỗi PR vào main được GitHub Actions kiểm (pnpm check, build, verify đề); main chỉ nhận PR đã qua kiểm; Pi tự kéo main mới về và deploy.
+summary: Mỗi PR vào main được GitHub Actions kiểm (pnpm check, build, verify đề); main chỉ nhận PR đã qua kiểm; runner tự host trên Pi deploy ngay khi main đổi và CI xanh.
 level: owner
-status: proposed
+status: accepted
 area: ops
 links: [D-007]
 updated: 2026-11-17
@@ -17,3 +17,4 @@ updated: 2026-11-17
 - C. Như A, thêm nhánh `dev`: nhánh tính năng → `dev` → `main`. Chỉ đáng khi có môi trường staging chạy riêng từ `dev`.
 - D. Giữ như hiện tại, deploy tay.
 **Recommendation**: A. Một người dùng, một máy chủ: nhánh `dev` chỉ thêm một bước gộp mà không thêm lớp an toàn nào, vì CI trên PR đã làm việc đó. Deploy theo kiểu Pi tự kéo là cách ít bộ phận nhất.
+**Owner chọn**: B (2026-11-17), sau khi so sánh timer systemd với runner: muốn thấy trạng thái deploy ngay trên GitHub và được báo khi hỏng.

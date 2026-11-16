@@ -16,11 +16,17 @@ fi
 	cd web
 	pnpm install --frozen-lockfile
 	pnpm migrate
-	pnpm build
+	# Build next to the running site, then swap: a failed build leaves the site untouched.
+	rm -rf build.new
+	LUNABITAT_BUILD_OUT=build.new pnpm build
+	rm -rf build.old
+	if [ -d build ]; then mv build build.old; fi
+	mv build.new build
 )
 
 if systemctl cat lunabitat >/dev/null 2>&1; then
-	sudo systemctl restart lunabitat
+	# -n: never wait for a password (the deploy runner has no terminal); see DEPLOY.md for the sudoers rule.
+	sudo -n systemctl restart lunabitat
 	sleep 2
 	systemctl --no-pager --lines=5 status lunabitat
 else
