@@ -1,71 +1,70 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import type { EditorView } from '@codemirror/view';
+	import type { Attachment } from 'svelte/attachments';
 
 	let { slug, starter, initial }: { slug: string; starter: string; initial?: string } = $props();
 
-	// Starts from the code sent back after a failed submit, else the template; a saved draft
-	// replaces it on mount. Kept per problem in this browser, so switching tabs loses nothing.
+	// What the form submits. Starts from the code sent back after a failed submit, else the
+	// template; once the editor loads, it holds the editor's text (a saved draft, if any).
 	let code = $derived(initial ?? starter);
+	let view: EditorView | null = null;
 
 	const storageKey = () => `lunabitat:draft:${slug}`;
 
-	function save() {
+	function save(text: string) {
 		try {
-			localStorage.setItem(storageKey(), code);
+			localStorage.setItem(storageKey(), text);
 		} catch {
 			// storage unavailable: the draft just lives as long as the page
 		}
 	}
 
-	onMount(() => {
-		if (initial !== undefined) return;
+	function savedDraft(): string | null {
 		try {
-			const saved = localStorage.getItem(storageKey());
-			if (saved) code = saved;
+			return localStorage.getItem(storageKey());
 		} catch {
-			// ignore
+			return null;
 		}
-	});
-
-	function oninput(event: Event & { currentTarget: HTMLTextAreaElement }) {
-		code = event.currentTarget.value;
-		save();
 	}
 
-	// Tab inserts four spaces (Python indentation) instead of leaving the editor.
-	async function onkeydown(event: KeyboardEvent & { currentTarget: HTMLTextAreaElement }) {
-		if (event.key !== 'Tab' || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return;
-		event.preventDefault();
-		const area = event.currentTarget;
-		const start = area.selectionStart;
-		code = code.slice(0, start) + '    ' + code.slice(area.selectionEnd);
-		save();
-		await tick();
-		area.selectionStart = area.selectionEnd = start + 4;
-	}
+	// CodeMirror touches the DOM, so it is loaded and mounted only in the browser.
+	const mount: Attachment<HTMLDivElement> = (node) => {
+		let gone = false;
+		import('$lib/editor').then(({ createEditor }) => {
+			if (gone) return;
+			const doc = initial ?? savedDraft() ?? starter;
+			code = doc;
+			view = createEditor(node, doc, (text) => {
+				code = text;
+				save(text);
+			});
+		});
+		return () => {
+			gone = true;
+			view?.destroy();
+			view = null;
+		};
+	};
 
 	function reset() {
-		code = starter;
-		save();
+		if (view) view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: starter } });
+		else {
+			code = starter;
+			save(starter);
+		}
 	}
 </script>
 
-<textarea name="code" rows="28" spellcheck="false" wrap="off" value={code} {oninput} {onkeydown}></textarea>
+<input type="hidden" name="code" value={code} />
+<div class="editor" {@attach mount}></div>
 <div class="row">
-	<span class="muted">Your draft is saved in this browser. Tab inserts four spaces.</span>
+	<span class="muted">Draft saved in this browser · VS Code shortcuts (Ctrl+D, Alt+↑/↓, Ctrl+/, …)</span>
 	<button type="button" class="secondary" onclick={reset}>Reset to template</button>
 </div>
 
 <style>
-	textarea {
-		width: 100%;
-		font-family: var(--mono);
-		font-size: 0.9em;
-		line-height: 1.5;
-		tab-size: 4;
-		white-space: pre;
-		overflow-x: auto;
-		resize: vertical;
+	.editor {
+		min-height: 26rem;
 	}
 	.row {
 		display: flex;
