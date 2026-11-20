@@ -35,7 +35,7 @@ export function readFilters(params: URLSearchParams): Filters {
 	};
 	return {
 		q: params.get('q')?.trim() ?? '',
-		tag: params.get('tag') ?? params.get('topic') ?? '',
+		tag: params.get('tag') ?? '',
 		min: num('min'),
 		max: num('max'),
 		status: params.get('status') ?? 'all'
