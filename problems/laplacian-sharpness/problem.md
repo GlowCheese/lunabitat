@@ -2,7 +2,7 @@
 title: Blur Detection by Laplacian Variance
 tier: 1
 rating: 1000
-topics: [quality, filtering, edges]
+tags: [quality, filtering, edges]
 similar: [sobel-magnitude, conv2d-same]
 tolerance: 1e-6
 ---

@@ -2,7 +2,7 @@
 title: Gaussian Pyramid
 tier: 1
 rating: 1100
-topics: [multiscale, filtering, resampling]
+tags: [multiscale, filtering, resampling]
 similar: [gaussian-blur, nearest-resize]
 tolerance: 1e-9
 ---

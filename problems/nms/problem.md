@@ -2,7 +2,7 @@
 title: Non-Maximum Suppression
 tier: 1
 rating: 1200
-topics: [detection, greedy]
+tags: [detection, greedy]
 similar: [box-iou]
 ---
 An object detector usually returns many overlapping boxes for the same object. **NMS** keeps the best box and drops the boxes that overlap it too much.

@@ -2,7 +2,7 @@
 title: Bilinear Resize
 tier: 1
 rating: 1400
-topics: [geometry, interpolation, resampling]
+tags: [geometry, interpolation, resampling]
 tolerance: 1e-6
 ---
 Resizing an image means asking, for every output pixel, "where does this pixel come from in the input?" and interpolating there. This problem uses the **half-pixel centre** convention of OpenCV's `INTER_LINEAR` and PyTorch's `align_corners=False`.

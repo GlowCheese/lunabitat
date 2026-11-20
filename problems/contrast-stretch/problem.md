@@ -2,7 +2,7 @@
 title: Percentile Contrast Stretch
 tier: 1
 rating: 900
-topics: [intensity, normalization]
+tags: [intensity, normalization]
 similar: [histogram-equalization]
 tolerance: 1e-9
 ---

@@ -1,8 +1,11 @@
 <script lang="ts">
 	import Rating from '$lib/Rating.svelte';
+	import Verdict from '$lib/Verdict.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+
+	const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 </script>
 
 <svelte:head>
@@ -24,27 +27,53 @@
 			<!-- Statements are files in this repository, so their HTML is trusted. -->
 			{@html data.html}
 		</div>
-		<footer>
-			{#each data.problem.topics as t (t)}<a class="tag" href="/?topic={t}">{t}</a>{/each}
-		</footer>
 	</article>
 
-	{#if data.similar.length}
-		<aside class="panel">
-			<h3>Similar problems</h3>
-			<ul>
-				{#each data.similar as p (p.slug)}
-					<li><a href="/problem/{p.slug}">{p.title}</a> <Rating rating={p.rating} /></li>
-				{/each}
-			</ul>
-		</aside>
-	{/if}
+	<aside>
+		<section class="panel">
+			<h3>Tags</h3>
+			<div class="tags">
+				{#each data.problem.tags as t (t)}<a class="tag" href="/?tag={t}">{t}</a>{/each}
+			</div>
+		</section>
+
+		<section class="panel">
+			<h3>Recent submissions</h3>
+			{#if data.recent.length}
+				<table>
+					<tbody>
+						{#each data.recent as s (s.id)}
+							<tr>
+								<td><a href="/submission/{s.id}">#{s.id}</a></td>
+								<td class="muted">{when(s.created)}</td>
+								<td><Verdict verdict={s.verdict} failedTest={s.failed_test} /></td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+				<a class="more" href="/problem/{data.problem.slug}/submissions">All my submissions →</a>
+			{:else}
+				<p class="muted">None yet. <a href="/problem/{data.problem.slug}/submit">Submit a solution</a></p>
+			{/if}
+		</section>
+
+		{#if data.similar.length}
+			<section class="panel">
+				<h3>Similar problems</h3>
+				<ul>
+					{#each data.similar as p (p.slug)}
+						<li><a href="/problem/{p.slug}">{p.title}</a> <Rating rating={p.rating} /></li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
+	</aside>
 </div>
 
 <style>
 	.layout {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) 260px;
+		grid-template-columns: minmax(0, 1fr) 300px;
 		gap: 1.25rem;
 		align-items: start;
 	}
@@ -71,10 +100,27 @@
 			margin: 1.4rem 0 0.4rem;
 		}
 	}
-	footer {
-		margin-top: 1.5rem;
-		padding-top: 0.75rem;
-		border-top: 1px solid var(--border);
+	aside {
+		display: grid;
+		gap: 1rem;
+	}
+	aside p {
+		margin: 0;
+		font-size: 0.9em;
+	}
+	table {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: 0.85em;
+	}
+	td {
+		padding: 0.2rem 0.4rem 0.2rem 0;
+		white-space: nowrap;
+	}
+	.more {
+		display: inline-block;
+		margin-top: 0.5rem;
+		font-size: 0.85em;
 	}
 	h3 {
 		margin: 0 0 0.5rem;

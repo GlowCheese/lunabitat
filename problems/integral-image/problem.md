@@ -2,7 +2,7 @@
 title: Integral Image
 tier: 1
 rating: 800
-topics: [integral-image, prefix-sums]
+tags: [integral-image, prefix-sums]
 tolerance: 1e-9
 tl_factor: 3
 ---

@@ -3,7 +3,7 @@ export type Problem = {
 	title: string;
 	tier: number;
 	rating: number;
-	topics: string[];
+	tags: string[];
 	similar?: string[];
 	libraries: string[];
 	statement: string;

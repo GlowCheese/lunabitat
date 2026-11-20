@@ -2,7 +2,7 @@
 title: Gaussian Kernel
 tier: 1
 rating: 900
-topics: [filtering, gaussian]
+tags: [filtering, gaussian]
 tolerance: 1e-9
 ---
 The Gaussian kernel is the workhorse of smoothing: it blurs noise while treating every direction the same. Build one.

@@ -2,7 +2,7 @@
 title: Box Filter in Linear Time
 tier: 1
 rating: 1000
-topics: [filtering, integral-image, prefix-sums]
+tags: [filtering, integral-image, prefix-sums]
 similar: [conv2d-same]
 tolerance: 1e-6
 ---

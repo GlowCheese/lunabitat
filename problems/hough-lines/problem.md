@@ -2,7 +2,7 @@
 title: Hough Line Accumulator
 tier: 1
 rating: 1600
-topics: [features, lines, voting]
+tags: [features, lines, voting]
 tolerance: 0
 ---
 The **Hough transform** finds lines by voting. Every line can be written `ρ = x cos θ + y sin θ`; each edge pixel votes for all `(ρ, θ)` lines passing through it, and real lines show up as peaks in the vote table.

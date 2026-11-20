@@ -2,7 +2,7 @@
 title: Find the Shift
 tier: 2
 rating: 1300
-topics: [pipeline, registration, fft, correlation]
+tags: [pipeline, registration, fft, correlation]
 similar: [template-ssd]
 tolerance: 0
 ---

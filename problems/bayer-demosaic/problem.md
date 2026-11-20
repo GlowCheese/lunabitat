@@ -2,7 +2,7 @@
 title: Bilinear Bayer Demosaicing
 tier: 1
 rating: 1500
-topics: [color, camera, interpolation]
+tags: [color, camera, interpolation]
 similar: [conv2d-same]
 tolerance: 1e-6
 ---

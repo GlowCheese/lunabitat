@@ -2,7 +2,7 @@
 title: Per-Class Segmentation IoU
 tier: 1
 rating: 900
-topics: [metrics, segmentation]
+tags: [metrics, segmentation]
 similar: [confusion-matrix, box-iou]
 tolerance: 1e-9
 ---

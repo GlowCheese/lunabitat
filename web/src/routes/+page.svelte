@@ -37,7 +37,7 @@
 						<td>
 							<a href="/problem/{p.slug}">{p.title}</a>
 							<div class="tags">
-								{#each p.topics as t (t)}<a class="tag" href="/?topic={t}">{t}</a>{/each}
+								{#each p.tags as t (t)}<a class="tag" href="/?tag={t}">{t}</a>{/each}
 							</div>
 						</td>
 						<td class="num">{p.tier}</td>
@@ -59,10 +59,10 @@
 				<input name="q" value={data.filters.q} placeholder="name" />
 			</label>
 			<label>
-				Topic
-				<select name="topic" value={data.filters.topic}>
+				Tag
+				<select name="tag" value={data.filters.tag}>
 					<option value="">any</option>
-					{#each data.topics as t (t)}<option value={t}>{t}</option>{/each}
+					{#each data.tags as t (t)}<option value={t}>{t}</option>{/each}
 				</select>
 			</label>
 			<div class="row">

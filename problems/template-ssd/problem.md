@@ -2,7 +2,7 @@
 title: Template Matching by SSD
 tier: 1
 rating: 1300
-topics: [matching, correlation, fft]
+tags: [matching, correlation, fft]
 similar: [conv2d-same, rectangle-sums]
 tolerance: 1e-6
 ---

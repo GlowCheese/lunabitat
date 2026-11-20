@@ -2,7 +2,7 @@
 title: Bounding Boxes of Labels
 tier: 1
 rating: 1100
-topics: [segmentation, vectorization, detection]
+tags: [segmentation, vectorization, detection]
 similar: [connected-components]
 tolerance: 0
 ---

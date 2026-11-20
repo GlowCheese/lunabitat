@@ -2,7 +2,7 @@
 title: Median Filter
 tier: 1
 rating: 1200
-topics: [filtering, nonlinear, denoising]
+tags: [filtering, nonlinear, denoising]
 similar: [box-filter]
 tolerance: 1e-9
 ---
