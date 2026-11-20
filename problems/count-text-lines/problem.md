@@ -3,7 +3,7 @@ title: Count the Lines of Text
 tier: 2
 rating: 1300
 libraries: [opencv]
-topics: [pipeline, documents, projection]
+tags: [pipeline, documents, projection]
 similar: [count-coins, rectangle-sums]
 ---
 Before an OCR engine reads a page, the layout step splits it into lines. Do the first part: count the lines of text on each scanned page.

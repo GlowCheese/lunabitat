@@ -2,7 +2,7 @@
 title: Structural Similarity (SSIM)
 tier: 1
 rating: 1400
-topics: [metrics, quality, filtering]
+tags: [metrics, quality, filtering]
 similar: [box-filter]
 tolerance: 1e-6
 ---

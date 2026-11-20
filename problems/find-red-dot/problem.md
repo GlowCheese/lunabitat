@@ -3,7 +3,7 @@ title: Find the Laser Dot
 tier: 2
 rating: 1000
 libraries: [opencv]
-topics: [pipeline, color, segmentation, moments]
+tags: [pipeline, color, segmentation, moments]
 similar: [blob-moments, rgb-to-hsv]
 ---
 A laser pointer is aimed at a cluttered wall. Find the dot.

@@ -2,7 +2,7 @@
 title: Rectangle Sums
 tier: 1
 rating: 900
-topics: [integral-image, prefix-sums, vectorization]
+tags: [integral-image, prefix-sums, vectorization]
 similar: [box-filter]
 tolerance: 1e-6
 ---

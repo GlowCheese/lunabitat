@@ -10,7 +10,7 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 	return {
 		problems: applyFilters(all, filters, solved).map(summary),
 		total: all.length,
-		topics: [...new Set(all.flatMap((p) => p.topics))].sort(),
+		tags: [...new Set(all.flatMap((p) => p.tags))].sort(),
 		filters,
 		solved: [...solved],
 		attempted: [...attempted]

@@ -2,7 +2,7 @@
 title: RGB to HSV
 tier: 1
 rating: 1200
-topics: [color, vectorization]
+tags: [color, vectorization]
 similar: [rgb-to-gray]
 ---
 RGB mixes colour and brightness together. **HSV** separates them: hue (which colour), saturation (how pure), value (how bright). Thresholding on hue is the standard way to pick out "everything green" under changing light.

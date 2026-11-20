@@ -2,7 +2,7 @@
 title: RGB to Grayscale
 tier: 1
 rating: 800
-topics: [color, intensity]
+tags: [color, intensity]
 tolerance: 0
 ---
 Most classic algorithms work on a single channel, so the first step of many pipelines is turning a colour image into grey. The standard ITU-R BT.601 luma weights the channels by how sensitive the eye is to them: green most, blue least.

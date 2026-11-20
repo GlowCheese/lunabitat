@@ -2,7 +2,7 @@
 title: Same-Size 2D Convolution
 tier: 1
 rating: 900
-topics: [filtering, convolution, vectorization]
+tags: [filtering, convolution, vectorization]
 tolerance: 1e-6
 ---
 What computer vision and deep learning call "convolution" is really **cross-correlation**: slide the kernel over the image, multiply element-wise and sum, **without flipping the kernel**. It is the operation inside every Conv layer of a CNN.

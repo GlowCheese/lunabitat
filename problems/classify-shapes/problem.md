@@ -3,7 +3,7 @@ title: Circle, Square or Triangle
 tier: 2
 libraries: [opencv]
 rating: 1400
-topics: [pipeline, shape, moments, classification]
+tags: [pipeline, shape, moments, classification]
 similar: [blob-moments]
 ---
 Each image contains one filled shape: a **circle** (class 0), a **square** (class 1) or an **equilateral triangle** (class 2), at a random position, size and rotation. Tell them apart.

@@ -2,7 +2,7 @@
 title: Binary Opening
 tier: 1
 rating: 1200
-topics: [morphology, separable]
+tags: [morphology, separable]
 similar: [box-filter, median-filter]
 tolerance: 0
 tl_min: 0.05

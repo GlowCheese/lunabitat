@@ -2,7 +2,7 @@
 title: Nearest-Neighbour Resize
 tier: 1
 rating: 900
-topics: [geometry, resampling]
+tags: [geometry, resampling]
 similar: [bilinear-resize]
 tolerance: 0
 ---

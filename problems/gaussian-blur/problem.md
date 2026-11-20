@@ -2,7 +2,7 @@
 title: Separable Gaussian Blur
 tier: 1
 rating: 1100
-topics: [filtering, gaussian, separable]
+tags: [filtering, gaussian, separable]
 similar: [gaussian-kernel, conv2d-same]
 tolerance: 1e-6
 ---

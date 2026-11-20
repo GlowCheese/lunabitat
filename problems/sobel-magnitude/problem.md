@@ -2,7 +2,7 @@
 title: Sobel Gradient Magnitude
 tier: 1
 rating: 900
-topics: [filtering, edges, gradient]
+tags: [filtering, edges, gradient]
 similar: [conv2d-same]
 tolerance: 1e-6
 ---

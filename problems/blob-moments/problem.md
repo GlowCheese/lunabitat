@@ -2,7 +2,7 @@
 title: Blob Centroid and Orientation
 tier: 1
 rating: 1200
-topics: [moments, shape, geometry]
+tags: [moments, shape, geometry]
 similar: [connected-components]
 tolerance: 1e-6
 ---

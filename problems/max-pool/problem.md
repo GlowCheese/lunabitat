@@ -2,7 +2,7 @@
 title: Max Pooling
 tier: 1
 rating: 1000
-topics: [cnn, pooling, vectorization]
+tags: [cnn, pooling, vectorization]
 similar: [median-filter]
 tolerance: 0
 ---

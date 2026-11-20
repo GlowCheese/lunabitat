@@ -2,7 +2,7 @@
 title: Connected Components
 tier: 1
 rating: 1500
-topics: [segmentation, graphs, bfs]
+tags: [segmentation, graphs, bfs]
 ---
 After thresholding, the next step is almost always "find the separate blobs". Label every **4-connected** component of foreground pixels: two foreground pixels are connected if they share an edge (up, down, left, right), not just a corner.
 

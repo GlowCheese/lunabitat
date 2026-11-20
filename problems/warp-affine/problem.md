@@ -2,7 +2,7 @@
 title: Affine Warp
 tier: 1
 rating: 1500
-topics: [geometry, interpolation, resampling]
+tags: [geometry, interpolation, resampling]
 similar: [bilinear-resize, homography-dlt]
 tolerance: 1e-6
 ---

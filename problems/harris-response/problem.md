@@ -2,7 +2,7 @@
 title: Harris Corner Response
 tier: 1
 rating: 1500
-topics: [features, corners, gradient]
+tags: [features, corners, gradient]
 similar: [sobel-magnitude, box-filter]
 tolerance: 1e-6
 ---
