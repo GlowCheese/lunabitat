@@ -300,8 +300,9 @@ def write(rows: list[dict], folder: Path, prefix: str) -> list[dict]:
             entry = {"title": panel["title"], "caption": panel.get("caption")}
             if panel.get("image") is not None:
                 name = f"{prefix}-{r}-{p}.png"
-                (folder / name).write_bytes(png(panel["image"]))
-                entry["image"] = name
+                img = panel["image"]
+                (folder / name).write_bytes(png(img))
+                entry.update(image=name, width=int(img.shape[1]), height=int(img.shape[0]))
             if panel.get("text") is not None or panel.get("image") is None:
                 entry["text"] = panel.get("text") or ""
             panels.append(entry)

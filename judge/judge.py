@@ -126,8 +126,31 @@ def _fingerprint(problem: dict) -> str:
     return h.hexdigest()[:16]
 
 
+class _locked:
+    """An exclusive lock on a problem's cache: the web app may draw samples while a submission
+    of the same problem is being judged."""
+
+    def __init__(self, slug: str):
+        CACHE.mkdir(parents=True, exist_ok=True)
+        self.path = CACHE / f"{slug}.lock"
+
+    def __enter__(self):
+        import fcntl
+
+        self.file = open(self.path, "w")
+        fcntl.flock(self.file, fcntl.LOCK_EX)
+
+    def __exit__(self, *exc):
+        self.file.close()  # releases the lock
+
+
 def prepare(problem: dict) -> tuple[Path, int, list[float]]:
     """Write the tests and the reference outputs and times, once per version of the problem."""
+    with _locked(problem["slug"]):
+        return _prepare(problem)
+
+
+def _prepare(problem: dict) -> tuple[Path, int, list[float]]:
     import numpy as np
 
     folder = CACHE / problem["slug"] / _fingerprint(problem)
@@ -160,11 +183,6 @@ def prepare(problem: dict) -> tuple[Path, int, list[float]]:
             raise RuntimeError(f"reference solution of {problem['slug']} scores {meta['reference']['score']:.1%}, below the pass mark")
     meta_file.write_text(json.dumps(meta))
     return folder, len(tests), times
-
-
-def reference_score(problem: dict) -> dict | None:
-    folder, _, _ = prepare(problem)
-    return json.loads((folder / "ref.json").read_text()).get("reference")
 
 
 def sample_indices(problem: dict, n: int) -> list[int]:
@@ -356,8 +374,7 @@ def judge(slug: str, solution: Path, artifacts: Path | None = None) -> dict:
     res["n_tests"] = n
     scores = [t["score"] for t in res["tests"] if t.get("score")]
     if scores:
-        res.update(_total_score(scores))
-        res["score_need"] = res.pop("need")
+        res["score"] = _total_score(scores)  # {score, correct, total, need}
     if res["verdict"] == "AC":
         res["max_time"] = max((t["time"] for t in res["tests"]), default=0.0)
     return res
@@ -383,8 +400,6 @@ def _draw_samples(problem: dict, folder: Path, n: int, dest: Path, prefix: str, 
 
 def samples(slug: str) -> dict:
     """Draw the sample tests once per version of the problem; also save each as a .npz to download."""
-    import numpy as np
-
     problem = load_problem(slug, with_env=True)
     folder, n, _ = prepare(problem)
     h = hashlib.sha256(Path(visual.__file__).read_bytes() + Path(__file__).read_bytes())
@@ -392,17 +407,25 @@ def samples(slug: str) -> dict:
         h.update((problem["dir"] / "visual.py").read_bytes())
     dest = folder / f"samples-{h.hexdigest()[:12]}"
     manifest = dest / "manifest.json"
-    if not manifest.is_file():
-        for old in folder.glob("samples-*"):
-            shutil.rmtree(old, ignore_errors=True)
-        drawn = _draw_samples(problem, folder, n, dest, prefix="s", out_dir=None)
-        for entry in drawn:
-            i = entry["test"]
-            args = _load_args(folder, i)  # a sample's ground truth ("_" keys) is visible too
-            np.savez(dest / f"sample{i}.npz", **{k: np.asarray(v) for k, v in args.items()}, expected=np.load(folder / f"{i}.expected.npy"))
-            entry["npz"] = f"sample{i}.npz"
-        manifest.write_text(json.dumps({"samples": drawn, "reference": reference_score(problem)}))
+    with _locked(slug):
+        if not manifest.is_file():
+            _write_samples(problem, folder, n, dest)
     return {"dir": str(dest.resolve()), **json.loads(manifest.read_text())}
+
+
+def _write_samples(problem: dict, folder: Path, n: int, dest: Path) -> None:
+    import numpy as np
+
+    for old in folder.glob("samples-*"):
+        shutil.rmtree(old, ignore_errors=True)
+    drawn = _draw_samples(problem, folder, n, dest, prefix="s", out_dir=None)
+    for entry in drawn:
+        i = entry["test"]
+        args = _load_args(folder, i)  # a sample's ground truth ("_" keys) is visible too
+        np.savez(dest / f"sample{i}.npz", **{k: np.asarray(v) for k, v in args.items()}, expected=np.load(folder / f"{i}.expected.npy"))
+        entry["npz"] = f"sample{i}.npz"
+    reference = json.loads((folder / "ref.json").read_text()).get("reference")
+    (dest / "manifest.json").write_text(json.dumps({"samples": drawn, "reference": reference}))
 
 
 def _same_fs(a: Path, b: Path) -> bool:
@@ -436,7 +459,7 @@ def verify(slugs: list[str]) -> bool:
 
 
 def _score_text(res: dict) -> str:
-    return f" {res['score']:.0%}/{res['score_need']:.0%}" if "score" in res else ""
+    return f" {res['score']['score']:.0%}/{res['score']['need']:.0%}" if "score" in res else ""
 
 
 def build_envs(prune: bool) -> int:

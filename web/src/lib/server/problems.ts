@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import type { Problem, ProblemSummary } from '$lib/types';
+import type { Problem, ProblemSummary, Samples } from '$lib/types';
 import { JUDGE, PYTHON, ROOT } from './paths';
 
 const run = promisify(execFile);
@@ -20,6 +20,24 @@ export async function listProblems(): Promise<Problem[]> {
 
 export async function getProblem(slug: string): Promise<Problem | undefined> {
 	return (await listProblems()).find((p) => p.slug === slug);
+}
+
+const samplesCache = new Map<string, { at: number; value: Promise<Samples & { dir: string }> }>();
+const SAMPLES_TTL_MS = 10 * 60 * 1000;
+
+/**
+ * The drawn sample tests of a problem and the reference score (F-007, F-009). The judge draws them
+ * once per version of the problem and keeps them in its cache; `dir` is where the files are.
+ */
+export function getSamples(slug: string): Promise<Samples & { dir: string }> {
+	const hit = samplesCache.get(slug);
+	if (hit && Date.now() - hit.at < SAMPLES_TTL_MS) return hit.value;
+	const value = run(PYTHON, [JUDGE, 'samples', slug], { cwd: ROOT, maxBuffer: 16 * 1024 * 1024 }).then(
+		({ stdout }) => JSON.parse(stdout) as Samples & { dir: string }
+	);
+	value.catch(() => samplesCache.delete(slug)); // try again next time
+	samplesCache.set(slug, { at: Date.now(), value });
+	return value;
 }
 
 export function summary({ statement: _, ...rest }: Problem): ProblemSummary {
