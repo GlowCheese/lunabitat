@@ -29,7 +29,7 @@ A problem lives in problems/<slug>/:
                  must get, e.g. tle_naive.py, wa_off_by_one.py, rte_shape.py
 
 The time limit of each test is max(tl_min, tl_factor * reference time on the same machine),
-so limits stay fair on a slow machine (Raspberry Pi) without calibration.
+the reference time being the fastest of REF_TIMING_RUNS runs, so limits stay fair on a slow machine (Raspberry Pi) without calibration.
 """
 
 from __future__ import annotations
@@ -56,6 +56,7 @@ RUNNER = Path(__file__).resolve().parent / "runner.py"
 
 DEFAULTS = {"tl_factor": 5.0, "tl_min": 0.5, "mem_mb": 1024, "tolerance": 1e-6, "entry": "solve", "samples": 2}
 STARTUP_GRACE = 10.0  # seconds allowed for interpreter + numpy import + loading the solution
+REF_TIMING_RUNS = 3  # the reference runs this many times; each test keeps its fastest time
 
 
 # ---------------------------------------------------------------- problem files
@@ -120,6 +121,7 @@ def _import(path: Path, name: str):
 
 def _fingerprint(problem: dict) -> str:
     h = hashlib.sha256(envs.key_of(problem["python"]).encode())
+    h.update(f"timing runs {REF_TIMING_RUNS}".encode())  # how reference times are measured
     for name in ("gen.py", "ref.py", "problem.md", "check.py"):
         if (problem["dir"] / name).is_file():
             h.update((problem["dir"] / name).read_bytes())
@@ -173,6 +175,14 @@ def _prepare(problem: dict) -> tuple[Path, int, list[float]]:
         shutil.rmtree(folder)
         raise RuntimeError(f"reference solution of {problem['slug']} failed: {res}")
     times = [t["time"] for t in res["tests"]]
+    # The time limits scale with these, so a slow outlier would let a too-slow solution pass:
+    # keep each test's fastest of a few runs.
+    for _ in range(REF_TIMING_RUNS - 1):
+        again = _run(problem["dir"] / "ref.py", problem, folder, len(tests), "timing", limits=None)
+        if again["verdict"] == "AC":
+            times = [min(a, t["time"]) for a, t in zip(times, again["tests"])]
+    for f in folder.glob("*.timing.npy"):
+        f.unlink()
     meta = {"n": len(tests), "times": times}
     check = _checker(problem, folder, folder, got_suffix="expected")
     scores = [check(i)[1] for i in range(len(tests))]
