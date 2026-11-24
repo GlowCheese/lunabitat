@@ -1,5 +1,7 @@
 import numpy as np
 
+import demo
+
 
 def painted(rng, h, w, n):
     img = np.zeros((h, w), np.int64)
@@ -19,4 +21,6 @@ def tests():
     t = [{"labels": np.array([[1, 1, 0], [0, 2, 2], [0, 0, 2]])}, {"labels": np.array([[1]])}, {"labels": np.array([[0, 0], [0, 1]])}]
     for (h, w), n in [((30, 40), 6), ((256, 256), 200), ((1024, 768), 3000), ((2048, 2048), 30000)]:
         t.append({"labels": painted(rng, h, w, n)})
+    # illustrative sample (F-007)
+    t.append({"labels": demo.labels(demo.mask())})
     return t

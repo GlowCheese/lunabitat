@@ -4,6 +4,7 @@ tier: 1
 rating: 800
 tags: [color, histogram, vectorization]
 tolerance: 0
+samples: [0, 7]
 ---
 A colour histogram is one of the oldest image descriptors: crude, but enough to find similar photos or track an object by its colours.
 

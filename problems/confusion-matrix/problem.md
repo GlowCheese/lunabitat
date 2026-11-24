@@ -4,6 +4,8 @@ tier: 1
 rating: 800
 tags: [metrics, classification, vectorization]
 tolerance: 0
+tables: [expected]
+samples: [0, 2]
 ---
 Before trusting a classifier's accuracy, look at its **confusion matrix**: which classes it mixes up, and how often. It is the starting point of precision, recall and per-class IoU.
 

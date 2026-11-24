@@ -5,6 +5,7 @@ libraries: [opencv]
 rating: 1400
 tags: [pipeline, shape, moments, classification]
 similar: [blob-moments]
+samples: [0]
 ---
 Each image contains one filled shape: a **circle** (class 0), a **square** (class 1) or an **equilateral triangle** (class 2), at a random position, size and rotation. Tell them apart.
 

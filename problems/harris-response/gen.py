@@ -1,5 +1,7 @@
 import numpy as np
 
+import demo
+
 
 def scene(rng, h, w, n):
     img = np.zeros((h, w))
@@ -17,4 +19,6 @@ def tests():
     t = [{"image": corner, "k": 0.05}, {"image": np.ones((4, 5)), "k": 0.04}, {"image": np.array([[0.2]]), "k": 0.06}]
     for (h, w), n, k in [((32, 40), 4, 0.05), ((200, 160), 10, 0.04), ((1024, 1024), 40, 0.06)]:
         t.append({"image": scene(rng, h, w, n), "k": k})
+    # illustrative sample (F-007)
+    t.append({"image": demo.gray(), "k": 0.05})
     return t

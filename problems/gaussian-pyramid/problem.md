@@ -5,6 +5,7 @@ rating: 1100
 tags: [multiscale, filtering, resampling]
 similar: [gaussian-blur, nearest-resize]
 tolerance: 1e-9
+samples: [0, 7]
 ---
 Many algorithms (feature detection, optical flow, blending) look at an image at several scales. The **Gaussian pyramid** builds them by repeatedly blurring and halving. Halving without blurring first would alias: fine stripes turn into fake coarse patterns.
 

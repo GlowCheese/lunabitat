@@ -3,6 +3,8 @@ title: Homography from Point Matches
 tier: 1
 rating: 1600
 tags: [geometry, homography, linear-algebra, svd]
+tables: [src, dst, expected]
+samples: [0, 1]
 ---
 A **homography** is a 3×3 matrix `H` that maps points of one plane to another seen from a different viewpoint: a document photographed at an angle, a football pitch seen from the stands, two photos stitched into a panorama. In homogeneous coordinates, `[x', y', w']ᵀ = H [x, y, 1]ᵀ`, and the image point is `(x'/w', y'/w')`.
 

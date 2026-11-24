@@ -1,5 +1,7 @@
 import numpy as np
 
+import demo
+
 
 def tests():
     rng = np.random.default_rng(35)
@@ -15,4 +17,8 @@ def tests():
         c, si = np.cos(a) * s, np.sin(a) * s
         M = np.array([[c, -si + rng.uniform(-0.1, 0.1), rng.uniform(-0.2, 0.2) * w + 0.123], [si, c, rng.uniform(-0.2, 0.2) * h + 0.371]])
         t.append({"image": rng.uniform(0, 1, (h, w)), "M": M})
+    # illustrative sample (F-007)
+    a = np.deg2rad(15)
+    c, s = np.cos(a), np.sin(a)
+    t.append({"image": demo.gray(), "M": np.array([[c, -s, 80 - 80 * c + 60 * s], [s, c, 60 - 80 * s - 60 * c]])})
     return t

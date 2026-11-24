@@ -4,6 +4,7 @@ tier: 1
 rating: 1300
 tags: [segmentation, histogram, thresholding]
 similar: [histogram-equalization]
+samples: [0, 8]
 ---
 To separate objects from background with one global threshold, **Otsu's method** picks the threshold that makes the two classes as distinct as possible.
 

@@ -1,5 +1,7 @@
 import numpy as np
 
+import demo
+
 
 def blobs(rng, h, w, density, smooth):
     noise = rng.normal(0, 1, (h, w))
@@ -19,4 +21,6 @@ def tests():
     ]
     for (h, w), d, s in [((20, 30), 0.3, 1), ((64, 64), 0.5, 3), ((256, 200), 0.4, 4), ((512, 512), 0.45, 5)]:
         t.append({"mask": blobs(rng, h, w, d, s)})
+    # illustrative sample (F-007)
+    t.append({"mask": demo.mask()})
     return t

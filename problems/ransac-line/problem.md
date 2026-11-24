@@ -4,6 +4,8 @@ tier: 2
 rating: 1400
 tags: [pipeline, ransac, robust-estimation, geometry]
 similar: [hough-lines]
+tables: [points]
+samples: [0]
 ---
 Least squares is wrecked by a single far-away outlier. **RANSAC** is robust: repeatedly fit a model to a tiny random sample, count how many points agree with it, keep the best, then refine on the points that agreed.
 

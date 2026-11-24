@@ -6,6 +6,7 @@ tags: [morphology, separable]
 similar: [box-filter, median-filter]
 tolerance: 0
 tl_min: 0.05
+samples: [0, 7]
 ---
 Morphological **opening** removes specks smaller than a structuring element while keeping larger shapes. It is an **erosion** followed by a **dilation**, both with the same `(2r+1) × (2r+1)` square.
 

@@ -5,6 +5,7 @@ rating: 1000
 tags: [quality, filtering, edges]
 similar: [sobel-magnitude, conv2d-same]
 tolerance: 1e-6
+samples: [0, 6]
 ---
 Is this photo in focus? A sharp image has strong edges everywhere, a blurry one does not. The classic one-number answer, used for autofocus and to throw away blurry frames: apply the **Laplacian** and measure how much the result varies.
 

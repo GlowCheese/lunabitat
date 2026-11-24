@@ -1,5 +1,7 @@
 import numpy as np
 
+import demo
+
 
 def tests():
     rng = np.random.default_rng(5)
@@ -12,4 +14,6 @@ def tests():
     for h, w, lo, hi in [(8, 8, 50, 80), (40, 30, 0, 256), (200, 300, 100, 140), (2048, 2048, 20, 90)]:
         img = rng.normal((lo + hi) / 2, (hi - lo) / 6, (h, w))
         t.append({"image": np.clip(img, lo, hi - 1).astype(np.uint8)})
+    # illustrative sample (F-007)
+    t.append({"image": (60 + demo.gray_u8() // 4).astype(np.uint8)})
     return t

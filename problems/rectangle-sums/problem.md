@@ -5,6 +5,8 @@ rating: 900
 tags: [integral-image, prefix-sums, vectorization]
 similar: [box-filter]
 tolerance: 1e-6
+tables: [rects]
+samples: [0, 1]
 ---
 Answer many "what is the sum of this rectangle?" queries on one image. With a 2D prefix-sum table (an **integral image**), each query costs four lookups whatever the rectangle's size.
 

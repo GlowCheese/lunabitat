@@ -5,6 +5,7 @@ rating: 900
 tags: [geometry, resampling]
 similar: [bilinear-resize]
 tolerance: 0
+samples: [0, 7]
 ---
 The simplest way to resize: every output pixel copies the input pixel its centre falls into. Fast, blocky, and still what you want for label masks, where averaging two class ids makes no sense.
 

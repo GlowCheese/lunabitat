@@ -1,5 +1,7 @@
 import numpy as np
 
+import demo
+
 
 def tests():
     rng = np.random.default_rng(32)
@@ -12,4 +14,7 @@ def tests():
         img = rng.uniform(0, 1, (H, W))
         y, x = rng.integers(0, H - h + 1), rng.integers(0, W - w + 1)
         t.append({"image": img, "template": img[y : y + h, x : x + w] + rng.normal(0, 0.01, (h, w))})
+    # illustrative sample (F-007)
+    g = demo.gray()
+    t.append({"image": g, "template": g[40:64, 20:50].copy()})
     return t

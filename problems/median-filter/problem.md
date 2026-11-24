@@ -5,6 +5,7 @@ rating: 1200
 tags: [filtering, nonlinear, denoising]
 similar: [box-filter]
 tolerance: 1e-9
+samples: [0, 8]
 ---
 A mean filter smears salt-and-pepper noise around; a **median** filter removes it while keeping edges sharp, because one extreme pixel cannot move the median of its window.
 

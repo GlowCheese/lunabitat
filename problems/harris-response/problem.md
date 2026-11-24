@@ -5,6 +5,7 @@ rating: 1500
 tags: [features, corners, gradient]
 similar: [sobel-magnitude, box-filter]
 tolerance: 1e-6
+samples: [0, 6]
 ---
 A corner is a spot where the image changes strongly in **two** directions. The Harris detector measures this with the structure tensor of the gradients around each pixel.
 

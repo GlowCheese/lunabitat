@@ -5,6 +5,8 @@ rating: 1000
 libraries: [opencv]
 tags: [pipeline, color, segmentation, moments]
 similar: [blob-moments, rgb-to-hsv]
+tables: [expected]
+samples: [0]
 ---
 A laser pointer is aimed at a cluttered wall. Find the dot.
 

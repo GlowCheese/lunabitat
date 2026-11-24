@@ -5,6 +5,7 @@ rating: 1300
 tags: [pipeline, registration, fft, correlation]
 similar: [template-ssd]
 tolerance: 0
+samples: [0, 7]
 ---
 Two photos of the same scene were taken a moment apart and the camera moved a little. Before you can stitch, stabilise or compare them, you need the translation between them.
 

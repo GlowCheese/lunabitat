@@ -5,6 +5,7 @@ rating: 1500
 tags: [color, camera, interpolation]
 similar: [conv2d-same]
 tolerance: 1e-6
+samples: [0, 6]
 ---
 A camera sensor sees one colour per pixel through a **Bayer** filter. Rebuilding a full RGB image means filling in the two missing colours at every pixel: **demosaicing**. The bilinear version averages the nearest pixels of the missing colour.
 

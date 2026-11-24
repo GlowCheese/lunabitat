@@ -5,6 +5,7 @@ rating: 900
 tags: [intensity, normalization]
 similar: [histogram-equalization]
 tolerance: 1e-9
+samples: [0, 6]
 ---
 A min–max stretch is ruined by a single hot pixel. A **percentile stretch** ignores the extremes: map the `p`-th percentile to 0, the `(100 − p)`-th to 1, and clip what falls outside.
 
