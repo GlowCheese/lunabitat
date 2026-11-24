@@ -30,6 +30,7 @@ Environment variables of the web app (in `web/.env` or the service environment):
 | `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD` | empty (check off) | Cloudflare Access verification, production only (DEPLOY.md) |
 | `LUNABITAT_ISOLATE` | `1` | `0` runs solutions with the judge's own Python, without per-problem environments |
 | `LUNABITAT_PYTHON` | `<root>/.venv/bin/python` if it exists, else `python3` | Python that runs the judge (needs numpy) |
+| `LUNABITAT_DATA` | `<root>/data` | Pictures of submissions' sample tests (`visuals/<id>/`) |
 
 ## Deploy
 
@@ -40,6 +41,12 @@ Production runs on a Raspberry Pi behind a Cloudflare Tunnel and Cloudflare Acce
 ```sh
 uv run judge/judge.py run box-iou my_solution.py
 ```
+
+## Samples, pictures and scores
+
+`samples: [0, 7]` in a problem's frontmatter picks the visible sample tests (default: the first two). They are drawn on the statement and can be downloaded as `.npz`; after a submission only they are drawn again with its output (`uv run judge/judge.py samples <slug>` draws them by hand). Drawing is `judge/visual.py`: arrays become pictures, small ones also numbers; `tables: [name]` marks arrays that are rows of numbers and `label_maps: [name]` label images (`expected` names the output). A problem with its own `visual.py` draws itself, e.g. boxes or points over the image. `judge/demo.py` builds the illustrative scene many problems use as a sample.
+
+A `check.py` that returns a third value `{"correct", "total", "need"}` makes the problem scored: every test runs and the result is correct/total; `verify` prints the scores of the reference and wrong solutions and refuses a reference below the pass mark.
 
 ## Libraries per problem
 

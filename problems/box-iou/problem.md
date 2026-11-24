@@ -4,6 +4,8 @@ tier: 1
 rating: 800
 tags: [detection, geometry, vectorization]
 tolerance: 1e-6
+tables: [a, b]
+samples: [0, 4]
 ---
 **IoU** (Intersection over Union) measures how much two boxes overlap: the area of their intersection divided by the area of their union. It is the basic yardstick of object detection: it scores predictions, matches predictions to labels, and drives NMS.
 

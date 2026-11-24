@@ -5,6 +5,7 @@ rating: 1000
 tags: [cnn, pooling, vectorization]
 similar: [median-filter]
 tolerance: 0
+samples: [0, 8]
 ---
 **Max pooling** shrinks a feature map by keeping the strongest response in each window. It is how classic CNNs gain a little translation invariance and cut computation.
 

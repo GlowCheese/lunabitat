@@ -6,6 +6,7 @@ tags: [intensity, histogram]
 tolerance: 0
 tl_min: 0.3
 tl_factor: 10
+samples: [0, 8]
 ---
 Dark or washed-out images have their grey levels crammed into a narrow range. **Histogram equalization** spreads them over the full 0–255 range using the cumulative distribution function (CDF).
 

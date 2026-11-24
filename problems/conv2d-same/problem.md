@@ -4,6 +4,7 @@ tier: 1
 rating: 900
 tags: [filtering, convolution, vectorization]
 tolerance: 1e-6
+samples: [0, 9]
 ---
 What computer vision and deep learning call "convolution" is really **cross-correlation**: slide the kernel over the image, multiply element-wise and sum, **without flipping the kernel**. It is the operation inside every Conv layer of a CNN.
 

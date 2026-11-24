@@ -1,5 +1,7 @@
 import numpy as np
 
+import demo
+
 
 def tests():
     rng = np.random.default_rng(54)
@@ -9,4 +11,8 @@ def tests():
         img = rng.normal(0.5, 0.1, (h, w))
         img[rng.uniform(0, 1, (h, w)) < 0.001] = 50.0
         t.append({"image": img, "p": p})
+    # illustrative sample (F-007)
+    img = 0.4 + 0.2 * demo.gray()
+    img[::37, ::41] = 5.0
+    t.append({"image": img, "p": 2.0})
     return t

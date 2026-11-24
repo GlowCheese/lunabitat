@@ -1,10 +1,10 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import type { Submission, TestResult, Verdict } from '$lib/types';
+import type { Score, Submission, TestResult, TestVisual, Verdict } from '$lib/types';
 import { db } from './db';
-import { JUDGE, PYTHON, ROOT } from './paths';
+import { DATA, JUDGE, PYTHON, ROOT } from './paths';
 
 const JUDGE_TIMEOUT_MS = 15 * 60 * 1000;
 
@@ -18,9 +18,11 @@ type Row = {
 	max_time: number | null;
 	detail: string | null;
 	tests: TestResult[] | null;
+	score: Score | null;
+	visuals?: TestVisual[] | null;
 };
 
-const COLUMNS = ['id', 'slug', 'created_at', 'verdict', 'n_tests', 'failed_test', 'max_time', 'detail', 'tests'];
+const COLUMNS = ['id', 'slug', 'created_at', 'verdict', 'n_tests', 'failed_test', 'max_time', 'detail', 'tests', 'score'];
 
 function toSubmission(r: Row): Submission {
 	return {
@@ -32,7 +34,9 @@ function toSubmission(r: Row): Submission {
 		failed_test: r.failed_test ?? undefined,
 		max_time: r.max_time ?? undefined,
 		detail: r.detail ?? undefined,
-		tests: r.tests ?? undefined
+		tests: r.tests ?? undefined,
+		score: r.score ?? undefined,
+		visuals: r.visuals ?? undefined
 	};
 }
 
@@ -51,7 +55,7 @@ export async function getSubmission(id: number, userId: number): Promise<{ submi
 	if (!Number.isInteger(id) || id <= 0) return null;
 	const sql = db();
 	const [row] = await sql<(Row & { code: string })[]>`
-		select ${sql([...COLUMNS, 'code'])} from submissions where id = ${id} and user_id = ${userId}`;
+		select ${sql([...COLUMNS, 'visuals', 'code'])} from submissions where id = ${id} and user_id = ${userId}`;
 	return row ? { submission: toSubmission(row), code: row.code } : null;
 }
 
@@ -103,7 +107,10 @@ async function judgeOne(id: number): Promise<void> {
 	try {
 		const file = path.join(dir, 'solution.py');
 		await writeFile(file, sub.code);
-		result = await runJudge(sub.slug, file);
+		const pictures = visualsDir(id);
+		await rm(pictures, { recursive: true, force: true }); // judged again after a restart
+		await mkdir(pictures, { recursive: true });
+		result = await runJudge(sub.slug, file, pictures);
 	} finally {
 		await rm(dir, { recursive: true, force: true });
 	}
@@ -116,14 +123,28 @@ async function judgeOne(id: number): Promise<void> {
 			failed_test = ${result.failed_test ?? null},
 			max_time = ${result.max_time ?? null},
 			detail = ${result.detail ?? null},
-			tests = ${result.tests ? sql.json(result.tests) : null}
+			tests = ${result.tests ? sql.json(result.tests) : null},
+			score = ${result.score ? sql.json(result.score) : null},
+			visuals = ${result.visuals ? sql.json(result.visuals) : null}
 		where id = ${id}`;
 }
 
-function runJudge(slug: string, file: string): Promise<Partial<Submission>> {
+/** Where the pictures of a submission's sample tests live (F-008). */
+export function visualsDir(id: number): string {
+	return path.join(DATA, 'visuals', String(id));
+}
+
+/** Whether a submission is the user's, without loading it. */
+export async function ownsSubmission(id: number, userId: number): Promise<boolean> {
+	if (!Number.isInteger(id) || id <= 0) return false;
+	const rows = await db()`select 1 from submissions where id = ${id} and user_id = ${userId}`;
+	return rows.length > 0;
+}
+
+function runJudge(slug: string, file: string, pictures: string): Promise<Partial<Submission>> {
 	return new Promise((resolve) => {
 		// detached: its own process group, so killing the group also kills the solution it runs.
-		const child = spawn(PYTHON, [JUDGE, 'run', slug, file], { cwd: ROOT, detached: true });
+		const child = spawn(PYTHON, [JUDGE, 'run', slug, file, '--artifacts', pictures], { cwd: ROOT, detached: true });
 		running = child;
 		const out: Buffer[] = [];
 		const err: Buffer[] = [];

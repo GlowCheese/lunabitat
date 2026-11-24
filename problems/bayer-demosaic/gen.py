@@ -1,5 +1,7 @@
 import numpy as np
 
+import demo
+
 
 def tests():
     rng = np.random.default_rng(37)
@@ -14,4 +16,8 @@ def tests():
         rgb = np.clip(rgb + rng.normal(0, 0.02, rgb.shape), 0, 1)
         m = np.where((y % 2 == 0) & (x % 2 == 0), rgb[..., 0], np.where((y % 2 == 1) & (x % 2 == 1), rgb[..., 2], rgb[..., 1]))
         t.append({"mosaic": m})
+    # illustrative sample (F-007)
+    c = demo.rgb()
+    yy, xx = np.mgrid[0:120, 0:160]
+    t.append({"mosaic": np.where((yy % 2 == 0) & (xx % 2 == 0), c[..., 0], np.where((yy % 2 == 1) & (xx % 2 == 1), c[..., 2], c[..., 1]))})
     return t

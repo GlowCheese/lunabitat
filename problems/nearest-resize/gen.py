@@ -1,5 +1,7 @@
 import numpy as np
 
+import demo
+
 
 def tests():
     rng = np.random.default_rng(15)
@@ -11,4 +13,6 @@ def tests():
     ]
     for (h, w), (oh, ow) in [((9, 13), (27, 5)), ((100, 37), (33, 111)), ((2048, 1536), (4096, 1000))]:
         t.append({"image": rng.integers(0, 1000, (h, w)), "out_h": oh, "out_w": ow})
+    # illustrative sample (F-007)
+    t.append({"image": demo.gray_u8(30, 40), "out_h": 120, "out_w": 160})
     return t

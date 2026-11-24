@@ -5,6 +5,7 @@ rating: 1200
 tags: [moments, shape, geometry]
 similar: [connected-components]
 tolerance: 1e-6
+samples: [0, 3]
 ---
 **Image moments** summarise a shape in a few numbers: its area, where its centre is, and which way it points. They are the cheapest shape descriptors there are, and the basis of many classical recognisers.
 

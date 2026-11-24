@@ -4,6 +4,8 @@ tier: 1
 rating: 1100
 tags: [geometry, camera, 3d]
 tolerance: 1e-6
+tables: [points, K, R, expected]
+samples: [0, 1]
 ---
 Every 3D vision method starts from the pinhole model: a world point `X` is moved into the camera frame by a rotation `R` and translation `t`, then projected through the intrinsic matrix `K`:
 

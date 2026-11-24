@@ -5,6 +5,7 @@ rating: 1500
 tags: [geometry, interpolation, resampling]
 similar: [bilinear-resize, homography-dlt]
 tolerance: 1e-6
+samples: [0, 6]
 ---
 Rotate, scale, shear or shift an image with one 2×3 matrix. The trick every library uses is **inverse mapping**: for each *output* pixel, ask where it comes from in the input and interpolate there. Mapping input pixels forward leaves holes.
 

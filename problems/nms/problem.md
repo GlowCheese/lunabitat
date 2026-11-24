@@ -4,6 +4,8 @@ tier: 1
 rating: 1200
 tags: [detection, greedy]
 similar: [box-iou]
+tables: [boxes]
+samples: [0, 5]
 ---
 An object detector usually returns many overlapping boxes for the same object. **NMS** keeps the best box and drops the boxes that overlap it too much.
 

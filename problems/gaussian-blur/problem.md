@@ -5,6 +5,7 @@ rating: 1100
 tags: [filtering, gaussian, separable]
 similar: [gaussian-kernel, conv2d-same]
 tolerance: 1e-6
+samples: [0, 7]
 ---
 Blur an image with a Gaussian of standard deviation `σ`, the way real libraries do it: as **two 1D passes**, first along rows, then along columns.
 

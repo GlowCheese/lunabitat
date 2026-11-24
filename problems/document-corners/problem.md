@@ -5,6 +5,8 @@ libraries: [opencv]
 rating: 1500
 tags: [pipeline, segmentation, geometry]
 similar: [homography-dlt, count-coins]
+tables: [expected]
+samples: [0]
 ---
 A phone scanner app needs the four corners of the sheet of paper before it can flatten it (with a homography, see `homography-dlt`). Find them.
 

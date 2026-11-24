@@ -27,7 +27,7 @@
 				<td><a href="/submission/{s.id}">{s.id}</a></td>
 				<td>{when(s.created)}</td>
 				<td><a href="/problem/{s.slug}">{data.titles[s.slug] ?? s.slug}</a></td>
-				<td><Verdict verdict={s.verdict} failedTest={s.failed_test} /></td>
+				<td><Verdict verdict={s.verdict} failedTest={s.failed_test} score={s.score} /></td>
 				<td>{s.max_time !== undefined ? `${Math.round(s.max_time * 1000)} ms` : ''}</td>
 			</tr>
 		{:else}

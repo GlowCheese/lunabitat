@@ -1,5 +1,7 @@
 import numpy as np
 
+import demo
+
 
 def tests():
     rng = np.random.default_rng(65)
@@ -12,4 +14,6 @@ def tests():
         img = rng.uniform(0, 1, (h, w, 3))
         img[rng.uniform(0, 1, (h, w)) < 0.02] = rng.uniform(0, 1)
         t.append({"image": img})
+    # illustrative sample (F-007)
+    t.append({"image": demo.rgb()})
     return t

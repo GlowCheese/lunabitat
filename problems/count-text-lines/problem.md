@@ -5,6 +5,7 @@ rating: 1300
 libraries: [opencv]
 tags: [pipeline, documents, projection]
 similar: [count-coins, rectangle-sums]
+samples: [0]
 ---
 Before an OCR engine reads a page, the layout step splits it into lines. Do the first part: count the lines of text on each scanned page.
 

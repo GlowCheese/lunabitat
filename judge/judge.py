@@ -1,7 +1,10 @@
 """Lunabitat judge.
 
     python3 judge/judge.py list                       every problem as JSON (frontmatter + statement)
-    python3 judge/judge.py run <slug> <solution.py>   judge a solution, print the result as JSON
+    python3 judge/judge.py run <slug> <solution.py> [--artifacts DIR]
+                                                      judge a solution, print the result as JSON;
+                                                      with DIR, draw the sample tests there (F-008)
+    python3 judge/judge.py samples <slug>             draw the sample tests, print their manifest (F-007)
     python3 judge/judge.py verify [slug ...]          reference solutions must AC, wrong/ ones must not
     python3 judge/judge.py envs [--prune]             build every problem's environment; --prune drops unused ones
 
@@ -10,7 +13,15 @@ A problem lives in problems/<slug>/:
     gen.py       tests() -> list of dicts of keyword arguments (numpy arrays or scalars), seeded;
                  keys starting with "_" are hidden ground truth: passed to check.py, never to the solution
     ref.py       the reference solution
-    check.py     optional: check(expected, got, args) -> (ok, message); default compares arrays
+    check.py     optional: check(expected, got, args) -> (ok, message) or (ok, message, score);
+                 default compares arrays. A score {"correct": k, "total": n, "need": fraction}
+                 makes the problem scored (F-009): every test is run and the result reports
+                 correct / total over all tests; AC still means every test reached `need`
+    visual.py    optional: render(args, expected, got, v) -> rows, how to draw a test (judge/visual.py)
+                 problem.md frontmatter `samples: N` (default 2) or `samples: [0, 3]` picks the
+                 visible sample tests: shown on the statement, drawn after a submission;
+                 `tables: [name]` and `label_maps: [name]` tell the default drawing which arrays
+                 are rows of numbers and which are label maps ("expected" names the output)
                  problem.md frontmatter `libraries: [opencv]` lists the extra libraries allowed
                  (dependency groups in pyproject.toml); solutions run in an environment with
                  exactly numpy plus those (judge/envs.py, D-006)
@@ -36,13 +47,14 @@ import time
 from pathlib import Path
 
 import envs
+import visual
 
 ROOT = Path(__file__).resolve().parent.parent
 PROBLEMS = Path(os.environ.get("LUNABITAT_PROBLEMS", ROOT / "problems"))
 CACHE = Path(os.environ.get("LUNABITAT_CACHE", ROOT / ".cache" / "judge"))
 RUNNER = Path(__file__).resolve().parent / "runner.py"
 
-DEFAULTS = {"tl_factor": 5.0, "tl_min": 0.5, "mem_mb": 1024, "tolerance": 1e-6, "entry": "solve"}
+DEFAULTS = {"tl_factor": 5.0, "tl_min": 0.5, "mem_mb": 1024, "tolerance": 1e-6, "entry": "solve", "samples": 2}
 STARTUP_GRACE = 10.0  # seconds allowed for interpreter + numpy import + loading the solution
 
 
@@ -108,13 +120,37 @@ def _import(path: Path, name: str):
 
 def _fingerprint(problem: dict) -> str:
     h = hashlib.sha256(envs.key_of(problem["python"]).encode())
-    for name in ("gen.py", "ref.py", "problem.md"):
-        h.update((problem["dir"] / name).read_bytes())
+    for name in ("gen.py", "ref.py", "problem.md", "check.py"):
+        if (problem["dir"] / name).is_file():
+            h.update((problem["dir"] / name).read_bytes())
     return h.hexdigest()[:16]
+
+
+class _locked:
+    """An exclusive lock on a problem's cache: the web app may draw samples while a submission
+    of the same problem is being judged."""
+
+    def __init__(self, slug: str):
+        CACHE.mkdir(parents=True, exist_ok=True)
+        self.path = CACHE / f"{slug}.lock"
+
+    def __enter__(self):
+        import fcntl
+
+        self.file = open(self.path, "w")
+        fcntl.flock(self.file, fcntl.LOCK_EX)
+
+    def __exit__(self, *exc):
+        self.file.close()  # releases the lock
 
 
 def prepare(problem: dict) -> tuple[Path, int, list[float]]:
     """Write the tests and the reference outputs and times, once per version of the problem."""
+    with _locked(problem["slug"]):
+        return _prepare(problem)
+
+
+def _prepare(problem: dict) -> tuple[Path, int, list[float]]:
     import numpy as np
 
     folder = CACHE / problem["slug"] / _fingerprint(problem)
@@ -137,14 +173,36 @@ def prepare(problem: dict) -> tuple[Path, int, list[float]]:
         shutil.rmtree(folder)
         raise RuntimeError(f"reference solution of {problem['slug']} failed: {res}")
     times = [t["time"] for t in res["tests"]]
-    meta_file.write_text(json.dumps({"n": len(tests), "times": times}))
+    meta = {"n": len(tests), "times": times}
+    check = _checker(problem, folder, folder, got_suffix="expected")
+    scores = [check(i)[1] for i in range(len(tests))]
+    if any(scores):
+        meta["reference"] = _total_score(scores)
+        if meta["reference"]["score"] < meta["reference"]["need"]:
+            shutil.rmtree(folder)
+            raise RuntimeError(f"reference solution of {problem['slug']} scores {meta['reference']['score']:.1%}, below the pass mark")
+    meta_file.write_text(json.dumps(meta))
     return folder, len(tests), times
+
+
+def sample_indices(problem: dict, n: int) -> list[int]:
+    value = problem.get("samples", 2)
+    picked = list(range(int(value))) if isinstance(value, (int, float)) else [int(i) for i in value]
+    return [i for i in picked if 0 <= i < n]
+
+
+def _total_score(scores: list[dict | None]) -> dict:
+    scored = [s for s in scores if s]
+    correct = sum(int(s["correct"]) for s in scored)
+    total = sum(int(s["total"]) for s in scored)
+    return {"score": correct / total if total else 0.0, "correct": correct, "total": total, "need": max(float(s["need"]) for s in scored)}
 
 
 # ---------------------------------------------------------------- running
 
 def _run(solution: Path, problem: dict, folder: Path, n: int, suffix: str, limits: list[float] | None, check=None) -> dict:
-    """Run a solution over all tests, stopping at the first failure. Without limits, never TLE.
+    """Run a solution over all tests, stopping at the first failure (a scored wrong answer does
+    not stop it: scored problems report the score over every test). Without limits, never TLE.
 
     `check(i)` is called as soon as test i finishes and returns an error message for a wrong
     answer, so a wrong answer on test 2 is reported without running the remaining tests.
@@ -157,6 +215,7 @@ def _run(solution: Path, problem: dict, folder: Path, n: int, suffix: str, limit
     sel.register(proc.stdout, selectors.EVENT_READ)
 
     results: list[dict] = []
+    first_wa: tuple[int, str] | None = None
     current = None  # (test index, wall clock deadline)
     deadline = time.monotonic() + STARTUP_GRACE
     buf = ""
@@ -201,11 +260,15 @@ def _run(solution: Path, problem: dict, folder: Path, n: int, suffix: str, limit
             if limits and msg["time"] > limits[i]:
                 results.append({"test": i, "verdict": "TLE", "time": msg["time"]})
                 return finish("TLE", failed_test=i)
-            message = check(i) if check else None
+            message, score = check(i) if check else (None, None)
+            entry = {"test": i, "verdict": "OK" if message is None else "WA", "time": msg["time"], "mem": msg.get("mem")}
+            if score:
+                entry["score"] = score
+            results.append(entry)
             if message is not None:
-                results.append({"test": i, "verdict": "WA", "time": msg["time"]})
-                return finish("WA", failed_test=i, detail=message)
-            results.append({"test": i, "verdict": "OK", "time": msg["time"], "mem": msg.get("mem")})
+                if not score:
+                    return finish("WA", failed_test=i, detail=message)
+                first_wa = first_wa or (i, message)  # scored problems run every test (F-009)
         elif msg["status"] == "error":
             detail = msg.get("detail", "")
             if i < 0:
@@ -221,6 +284,8 @@ def _run(solution: Path, problem: dict, folder: Path, n: int, suffix: str, limit
         failed = current if current is not None else len(results)
         results.append({"test": failed, "verdict": "RTE"})
         return {"verdict": "RTE", "tests": results, "failed_test": failed, "detail": f"process exited with code {proc.returncode}\n{stderr}".strip()}
+    if first_wa:
+        return {"verdict": "WA", "tests": results, "failed_test": first_wa[0], "detail": first_wa[1]}
     return {"verdict": "AC", "tests": results}
 
 
@@ -235,27 +300,36 @@ def _peak_mb(pid: int) -> float:
     return 0.0
 
 
-def _checker(problem: dict, expected_dir: Path, out_dir: Path):
-    """A per-test checker. Expected outputs stay in the cache, out of the solution's reach."""
+def _load_args(folder: Path, i: int) -> dict:
+    import numpy as np
+
+    args = {}
+    for name in (f"{i}.npz", f"{i}.hidden.npz"):
+        if (folder / name).is_file():
+            with np.load(folder / name, allow_pickle=False) as data:
+                args.update({k: (v.item() if v.ndim == 0 else v) for k, v in data.items()})
+    return args
+
+
+def _checker(problem: dict, expected_dir: Path, out_dir: Path, got_suffix: str = "out"):
+    """A per-test checker returning (message or None, score or None). Expected outputs stay in
+    the cache, out of the solution's reach."""
     import numpy as np
 
     check_file = problem["dir"] / "check.py"
     custom = _import(check_file, f"check_{problem['slug']}").check if check_file.is_file() else None
     tol = float(problem["tolerance"])
 
-    def check(i: int) -> str | None:
+    def check(i: int) -> tuple[str | None, dict | None]:
         expected = np.load(expected_dir / f"{i}.expected.npy", allow_pickle=False)
-        got = np.load(out_dir / f"{i}.out.npy", allow_pickle=False)
+        got = np.load(out_dir / f"{i}.{got_suffix}.npy", allow_pickle=False)
+        score = None
         if custom:
-            args = {}
-            for name in (f"{i}.npz", f"{i}.hidden.npz"):
-                if (expected_dir / name).is_file():
-                    with np.load(expected_dir / name, allow_pickle=False) as data:
-                        args.update({k: (v.item() if v.ndim == 0 else v) for k, v in data.items()})
-            ok, message = custom(expected, got, args)
+            ok, message, *rest = custom(expected, got, _load_args(expected_dir, i))
+            score = rest[0] if rest else None
         else:
             ok, message = default_check(expected, got, tol)
-        return None if ok else (message or "wrong answer")
+        return (None if ok else (message or "wrong answer")), score
 
     return check
 
@@ -280,7 +354,7 @@ def default_check(expected, got, tol: float) -> tuple[bool, str]:
     return True, ""
 
 
-def judge(slug: str, solution: Path) -> dict:
+def judge(slug: str, solution: Path, artifacts: Path | None = None) -> dict:
     problem = load_problem(slug, with_env=True)
     folder, n, ref_times = prepare(problem)
     limits = [max(float(problem["tl_min"]), float(problem["tl_factor"]) * t) for t in ref_times]
@@ -295,10 +369,63 @@ def judge(slug: str, solution: Path) -> dict:
         sol = work / "solution.py"
         shutil.copy(solution, sol)
         res = _run(sol, problem, work, n, "out", limits, check=_checker(problem, folder, work))
+        if artifacts is not None:
+            res["visuals"] = _draw_samples(problem, folder, n, artifacts, prefix="t", out_dir=work)
     res["n_tests"] = n
+    scores = [t["score"] for t in res["tests"] if t.get("score")]
+    if scores:
+        res["score"] = _total_score(scores)  # {score, correct, total, need}
     if res["verdict"] == "AC":
         res["max_time"] = max((t["time"] for t in res["tests"]), default=0.0)
     return res
+
+
+def _draw_samples(problem: dict, folder: Path, n: int, dest: Path, prefix: str, out_dir: Path | None) -> list[dict]:
+    """Draw the sample tests (only those; F-008 B), with the solution's output when there is one."""
+    import numpy as np
+
+    drawn = []
+    for i in sample_indices(problem, n):
+        got = None
+        if out_dir is not None:
+            out = out_dir / f"{i}.out.npy"
+            if not out.is_file():
+                continue  # the run stopped before this test
+            got = np.load(out, allow_pickle=False)
+        expected = np.load(folder / f"{i}.expected.npy", allow_pickle=False)
+        rows = visual.render(problem, _load_args(folder, i), expected, got)
+        drawn.append({"test": i, "rows": visual.write(rows, dest, f"{prefix}{i}")})
+    return drawn
+
+
+def samples(slug: str) -> dict:
+    """Draw the sample tests once per version of the problem; also save each as a .npz to download."""
+    problem = load_problem(slug, with_env=True)
+    folder, n, _ = prepare(problem)
+    h = hashlib.sha256(Path(visual.__file__).read_bytes() + Path(__file__).read_bytes())
+    if (problem["dir"] / "visual.py").is_file():
+        h.update((problem["dir"] / "visual.py").read_bytes())
+    dest = folder / f"samples-{h.hexdigest()[:12]}"
+    manifest = dest / "manifest.json"
+    with _locked(slug):
+        if not manifest.is_file():
+            _write_samples(problem, folder, n, dest)
+    return {"dir": str(dest.resolve()), **json.loads(manifest.read_text())}
+
+
+def _write_samples(problem: dict, folder: Path, n: int, dest: Path) -> None:
+    import numpy as np
+
+    for old in folder.glob("samples-*"):
+        shutil.rmtree(old, ignore_errors=True)
+    drawn = _draw_samples(problem, folder, n, dest, prefix="s", out_dir=None)
+    for entry in drawn:
+        i = entry["test"]
+        args = _load_args(folder, i)  # a sample's ground truth ("_" keys) is visible too
+        np.savez(dest / f"sample{i}.npz", **{k: np.asarray(v) for k, v in args.items()}, expected=np.load(folder / f"{i}.expected.npy"))
+        entry["npz"] = f"sample{i}.npz"
+    reference = json.loads((folder / "ref.json").read_text()).get("reference")
+    (dest / "manifest.json").write_text(json.dumps({"samples": drawn, "reference": reference}))
 
 
 def _same_fs(a: Path, b: Path) -> bool:
@@ -314,19 +441,25 @@ def verify(slugs: list[str]) -> bool:
         problem = load_problem(slug)
         try:
             res = judge(slug, problem["dir"] / "ref.py")
-            line = f"{slug}: ref {res['verdict']}"
+            line = f"{slug}: ref {res['verdict']}{_score_text(res)}"
             ok &= res["verdict"] == "AC"
+            samples(slug)  # a drawing or sample bug fails verification too
         except Exception as e:  # noqa: BLE001
             print(f"{slug}: ERROR {e}")
             ok = False
             continue
         for wrong in sorted((problem["dir"] / "wrong").glob("*.py")) if (problem["dir"] / "wrong").is_dir() else []:
             want = wrong.name.split("_", 1)[0].upper()
-            got = judge(slug, wrong)["verdict"]
-            line += f", {wrong.name} {got}{'' if got == want else f' (expected {want})'}"
+            r = judge(slug, wrong)
+            got = r["verdict"]
+            line += f", {wrong.name} {got}{_score_text(r)}{'' if got == want else f' (expected {want})'}"
             ok &= got == want
         print(line)
     return ok
+
+
+def _score_text(res: dict) -> str:
+    return f" {res['score']['score']:.0%}/{res['score']['need']:.0%}" if "score" in res else ""
 
 
 def build_envs(prune: bool) -> int:
@@ -346,13 +479,13 @@ def build_envs(prune: bool) -> int:
 
 
 def main(argv: list[str]) -> int:
-    if argv and argv[0] in ("run", "verify", "envs"):
+    if argv and argv[0] in ("run", "verify", "envs", "samples"):
         try:
             import numpy  # noqa: F401
         except ImportError:
             print(f"numpy is not installed for {sys.executable}. Run `uv sync` at the repository root.", file=sys.stderr)
             return 3
-    if not argv or argv[0] not in ("list", "run", "verify", "envs"):
+    if not argv or argv[0] not in ("list", "run", "verify", "envs", "samples"):
         print(__doc__)
         return 2
     if argv[0] == "list":
@@ -360,9 +493,13 @@ def main(argv: list[str]) -> int:
         return 0
     if argv[0] == "envs":
         return build_envs("--prune" in argv)
+    if argv[0] == "samples":
+        print(json.dumps(samples(argv[1])))
+        return 0
     if argv[0] == "run":
+        artifacts = Path(argv[argv.index("--artifacts") + 1]).resolve() if "--artifacts" in argv else None
         try:
-            print(json.dumps(judge(argv[1], Path(argv[2]).resolve())))
+            print(json.dumps(judge(argv[1], Path(argv[2]).resolve(), artifacts)))
         except envs.EnvError as e:
             print(json.dumps({"verdict": "JUDGE_ERROR", "detail": str(e)}))
         return 0

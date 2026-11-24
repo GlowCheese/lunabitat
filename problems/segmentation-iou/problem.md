@@ -5,6 +5,8 @@ rating: 900
 tags: [metrics, segmentation]
 similar: [confusion-matrix, box-iou]
 tolerance: 1e-9
+label_maps: [pred, gt]
+samples: [0, 2]
 ---
 Semantic segmentation models are scored by **IoU per class**: for class `c`, the pixels where both the prediction and the ground truth say `c`, divided by the pixels where either says `c`. Averaging over classes gives the famous mIoU.
 

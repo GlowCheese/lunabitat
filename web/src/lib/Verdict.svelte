@@ -1,7 +1,7 @@
 <script lang="ts">
-	import type { Verdict } from '$lib/types';
+	import type { Score, Verdict } from '$lib/types';
 
-	let { verdict, failedTest }: { verdict: Verdict; failedTest?: number } = $props();
+	let { verdict, failedTest, score }: { verdict: Verdict; failedTest?: number; score?: Score } = $props();
 
 	const names: Record<Verdict, string> = {
 		QUEUED: 'In queue',
@@ -23,6 +23,11 @@
 <span class={['verdict', kind]}>
 	{names[verdict]}{#if onTest}&nbsp;on test {(failedTest ?? 0) + 1}{/if}
 </span>
+{#if score}
+	<span class="score" title="{score.correct} of {score.total} right; each test needs {Math.round(score.need * 100)}%"
+		>· {Math.floor(score.score * 100)}%</span
+	>
+{/if}
 
 <style>
 	.verdict {
@@ -39,5 +44,8 @@
 	}
 	.info {
 		color: var(--info);
+	}
+	.score {
+		color: var(--muted);
 	}
 </style>

@@ -5,6 +5,7 @@ libraries: [opencv]
 rating: 1300
 tags: [pipeline, segmentation, thresholding, connected-components]
 similar: [otsu-threshold, connected-components]
+samples: [0]
 ---
 A camera looks down at a table with some coins on it. Count them.
 

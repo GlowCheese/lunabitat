@@ -5,6 +5,7 @@ rating: 1300
 tags: [matching, correlation, fft]
 similar: [conv2d-same, rectangle-sums]
 tolerance: 1e-6
+samples: [0, 6]
 ---
 **Template matching** slides a small patch over an image and scores every position; the best score is where the patch most likely is. The simplest score is the **sum of squared differences**:
 

@@ -1,5 +1,7 @@
 import numpy as np
 
+import demo
+
 
 def blur(img, n):
     for _ in range(n):
@@ -16,4 +18,11 @@ def tests():
     for b, h, w in [(3, 20, 30), (10, 128, 128), (50, 256, 256), (4, 1024, 1024)]:
         base = rng.uniform(0, 1, (h, w))
         t.append({"images": np.stack([blur(base, int(k)) for k in rng.integers(0, 6, b)])})
+    # illustrative sample (F-007)
+    g = demo.gray()
+    soft = g.copy()
+    for _ in range(4):
+        p = np.pad(soft, 1, mode="edge")
+        soft = (p[:-2, 1:-1] + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:] + soft) / 5
+    t.append({"images": np.stack([g, soft])})
     return t

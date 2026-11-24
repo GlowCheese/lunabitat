@@ -5,6 +5,8 @@ rating: 1100
 tags: [segmentation, vectorization, detection]
 similar: [connected-components]
 tolerance: 0
+tables: [expected]
+samples: [0, 7]
 ---
 After labelling connected components, you usually want each one's **bounding box**: to crop it, filter it by size, or report a detection.
 

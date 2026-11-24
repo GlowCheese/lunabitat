@@ -1,5 +1,7 @@
 import numpy as np
 
+import demo
+
 
 def tests():
     rng = np.random.default_rng(23)
@@ -14,4 +16,8 @@ def tests():
         big = np.kron(base, np.ones((8, 8), bool))[:h, :w]
         noise = rng.uniform(0, 1, (h, w)) > p
         t.append({"mask": big ^ noise, "r": r})
+    # illustrative sample (F-007)
+    m = demo.mask()
+    m[::9, ::13] = True
+    t.append({"mask": m, "r": 2})
     return t

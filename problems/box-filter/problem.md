@@ -5,6 +5,7 @@ rating: 1000
 tags: [filtering, integral-image, prefix-sums]
 similar: [conv2d-same]
 tolerance: 1e-6
+samples: [0, 8]
 ---
 A box filter replaces each pixel by the mean of the `(2r+1) × (2r+1)` window around it. Near the border, the window is cut by the image edge and the mean is taken **only over the pixels inside the image**.
 

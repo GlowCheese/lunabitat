@@ -5,6 +5,7 @@ rating: 1400
 tags: [metrics, quality, filtering]
 similar: [box-filter]
 tolerance: 1e-6
+samples: [0, 7]
 ---
 Mean squared error says two images differ but not *how*. **SSIM** compares local brightness, contrast and structure, and agrees with human judgement much better. It is the standard quality metric for denoising, compression and super-resolution.
 

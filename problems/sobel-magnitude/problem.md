@@ -5,6 +5,7 @@ rating: 900
 tags: [filtering, edges, gradient]
 similar: [conv2d-same]
 tolerance: 1e-6
+samples: [0, 8]
 ---
 Edges are where brightness changes quickly. The **Sobel** operator estimates the derivative in each direction with two 3×3 kernels:
 

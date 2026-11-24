@@ -1,5 +1,7 @@
 import numpy as np
 
+import demo
+
 
 def bimodal(rng, h, w, m0, m1, s):
     mask = rng.uniform(0, 1, (h, w)) < 0.4
@@ -17,4 +19,6 @@ def tests():
     ]
     for (h, w), m0, m1, s in [((20, 20), 50, 180, 20), ((100, 300), 90, 120, 15), ((480, 640), 30, 220, 40), ((2048, 2048), 100, 160, 25)]:
         t.append({"image": bimodal(rng, h, w, m0, m1, s)})
+    # illustrative sample (F-007)
+    t.append({"image": demo.gray_u8()})
     return t
