@@ -11,9 +11,13 @@ version: v0
 updated: 2026-11-15
 ---
 **Problem**: Kho cần nhiều bài để luyện đều, nhưng đề do AI viết có thể sai (test lỗi, ngưỡng vô lý).
+
 **Story**: giữ kho đủ lớn để luyện mỗi ngày.
+
 **Options**:
 - A. Mỗi đề kèm lời giải mẫu; đề chỉ được đăng khi lời giải mẫu AC trên bộ chấm. Có nút "báo đề lỗi" để Claude sửa sau.
 - B. Đăng đề ngay, sửa khi phát hiện lỗi.
+
 **Recommendation**: A. Một đề sai làm mất cả buổi và mất lòng tin vào bộ chấm.
+
 **Owner chọn**: A cho v0 (2026-11-14), áp dụng với bài có đáp án xác định. Bài mở, bài heuristic chấm thế nào thì tách riêng (I-004).

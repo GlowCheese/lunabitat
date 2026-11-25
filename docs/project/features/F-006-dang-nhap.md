@@ -11,11 +11,16 @@ links: [D-005]
 updated: 2026-11-15
 ---
 **Problem**: Web hiện ai vào cũng nộp bài và xem bài nộp được. Cần biết ai đang dùng, và chặn người lạ nếu web được mở ra ngoài mạng nhà.
+
 **Story**: giữ lịch sử luyện tập của bạn tách bạch; trước mắt chỉ có một người dùng.
+
 **Options**:
 - A. Tài khoản tạo bằng một lệnh chạy trên Pi, không có trang đăng ký. Mọi trang đều phải đăng nhập.
 - B. Như A, nhưng chưa đăng nhập vẫn xem được danh sách bài và đề; chỉ nộp bài và xem bài nộp mới cần đăng nhập.
 - C. Có trang đăng ký mở cho bất kỳ ai.
+
 **Recommendation**: A, ít chỗ hở nhất khi chỉ có một người dùng.
+
 **Lưu ý**: mở web ra internet (ví dụ cho I-003) thì phải có HTTPS.
+
 **Owner chọn**: A (2026-11-14). Hiện chỉ một mình bạn dùng, chưa public.
