@@ -4,10 +4,10 @@ kind: decision
 title: Dùng AI chấm phần không chấm được bằng logic
 summary: Phần bài không có đáp án cứng (bài viết, phân tích lỗi, thiết kế) được chấm bằng mô hình AI qua OpenRouter theo rubric công khai, có kiểm chứng trước khi đăng đề.
 level: owner
-status: proposed
+status: accepted
 area: judge
 links: [D-011, I-004, F-009]
-updated: 2026-11-25
+updated: 2026-11-26
 ---
 **Problem**: Một số checkpoint không có đáp án cứng, ví dụ giải thích vì sao model sai, chọn kiến trúc, viết báo cáo. AI chấm được, nhưng điểm có thể dao động giữa các lần chấm, tốn phí API, và dễ chấm sai mà không ai biết.
 
@@ -19,3 +19,5 @@ updated: 2026-11-25
 - C. Không dùng AI; phần mở thì bạn tự chấm. Chắc chắn, nhưng mất phản hồi tức thì.
 
 **Recommendation**: A. Giữ được cảm giác "nộp là biết" cho bài mở, và vẫn kiểm chứng được như các bài khác.
+
+**Owner chọn**: A (2026-11-26), thêm: gọi AI qua RouteAPI là mặc định; khi request lỗi (hết hạn mức, quá tải, hết thời gian chờ) thì chuyển sang OpenRouter. Key của cả hai nằm trong `.env`, bạn tự điền.

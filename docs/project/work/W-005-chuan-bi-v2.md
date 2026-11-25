@@ -2,20 +2,26 @@
 id: W-005
 kind: work
 title: Prepare v2 (tiers 3–4)
-summary: v2 started; D-009 accepted, D-010 accepted; D-011/D-012 wait for the owner.
+summary: v2 started; D-009, D-010, D-011, D-012 accepted; next is the worker (D-010) and the multi-step problem format (D-011).
 level: tech
-status: blocked
+status: active
 links: [v2, D-009, D-010, D-011, D-012]
-updated: 2026-11-25
+updated: 2026-11-26
 ---
-**Waiting for**: owner picks on D-011, D-012 (D-010 A accepted 2026-11-25).
 
-**Done**: v1 released, v2 active, F-005 deferred, F-007/8/9 shipped (deployed 2026-11-24); D-009 A accepted.
+**Done**: v1 released, v2 active, F-005 deferred, F-007/8/9 shipped. D-009 A: backups and quiet logs (`deploy/backup/`, `deploy/pi-quiet-logs.sh`, M-004), merged in #12; the owner still runs the setup (sudo).
 
-**D-009 A**: scripts done (`deploy/pi-quiet-logs.sh`, `deploy/backup/`, DEPLOY.md, M-004); the owner runs them (sudo).
+**Next, in order**:
+1. D-010 worker. Workers connect to Postgres on the Pi over LAN (a pg_hba entry per machine, the owner adds it). LISTEN/NOTIFY instead of polling. Claim = one `UPDATE … SKIP LOCKED` that sets the worker, a lease and an attempt token. A heartbeat extends the lease; results are accepted only with the current token. Pictures go into a table instead of `data/`, so any machine can write them and pg_dump backs them up. Sample drawing moves to the workers, so the Pi stops caching 1.8 GB of tests on the card.
+2. D-011 format: a problem is a list of checkpoints, each with a submission kind and a grader. Passing one unlocks the next, with its own statement and data. A job is one (submission, checkpoint). Start with only the kinds the first tier-3 problem needs.
+3. D-012 AI grader: an OpenAI-compatible client, RouteAPI first, OpenRouter on error. Keys, base URL and spend cap go in `.env` placeholders. Rubric checks run in verify.
+4. First tier-3 problems with PyTorch (cu13 wheels for sm_120).
 
-**Next**: D-010 worker, after the D-011 pick (a job may be one checkpoint of a multi-step problem, so the job format depends on it). Design notes: workers connect to Postgres on the Pi over LAN (pg_hba entry per machine, owner adds), LISTEN/NOTIFY instead of polling, claim = one UPDATE … SKIP LOCKED setting worker + lease + attempt token, heartbeat extends the lease, results accepted only with the current token; pictures go into a table instead of `data/` so any machine can write them and pg_dump backs them up; sample drawing (`judge.py samples`) also moves to workers so the Pi stops caching 1.8 GB of tests on the card. Test against a local Postgres before merging: merging deploys.
+**Open question**: RouteAPI's base URL and docs (not found by search; ask the owner).
 
-**After picks**: worker protocol (LISTEN/NOTIFY, atomic claim with lease + fencing token, heartbeat, capabilities, per-machine token in `.env`); `needs:` frontmatter; worker setup for desktop/laptop; stage-based problem format; first tier-3 problems with PyTorch (cu13 wheels for sm_120).
-
-**Traps**: the 5060 Ti needs PyTorch built for Blackwell; the laptop GPU (Maxwell) gets no PyTorch past 2.14, so the laptop is CPU-only; training is nondeterministic, so thresholds need seed runs; AI grading needs a spend cap.
+**Traps**:
+- The 5060 Ti needs PyTorch built for Blackwell.
+- The laptop GPU (Maxwell) gets no PyTorch after 2.14, so the laptop is CPU-only.
+- Training is nondeterministic, so thresholds need seed runs.
+- AI grading needs a spend cap.
+- The web cannot be run in the cloud session (no package installs). Test on the dev machine against `lunabitat_dev` before merging: merging deploys.
