@@ -4,11 +4,11 @@ kind: feature
 title: Bài heuristic hiện điểm số, không chỉ AC/WA
 summary: Bài chấm theo tỉ lệ (tầng 2) hiện điểm của bạn so với ngưỡng đạt, ví dụ 27/30 ảnh đúng (90%, cần 95%), và sai số của từng ảnh.
 level: owner
-status: building
+status: shipped
 version: v1
 area: judge
 links: [F-002, I-004, F-008]
-updated: 2026-11-24
+updated: 2026-11-25
 ---
 **Problem**: Ở `find-red-dot`, WA không cho biết mình sai 1 ảnh hay 20 ảnh, nên không biết đang tiến bộ hay không.
 **Story**: phản hồi đo được, góp ý của bạn (2026-11-24).

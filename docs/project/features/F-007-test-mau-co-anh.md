@@ -4,11 +4,11 @@ kind: feature
 title: Test mẫu hiện trên đề, có ảnh
 summary: Mỗi đề có vài test mẫu nhìn thấy được, hiện ngay dưới đề bằng ảnh (input và đáp án), tải về được để chạy thử trên máy.
 level: owner
-status: building
+status: shipped
 version: v1
 area: problems
 links: [F-008, F-002]
-updated: 2026-11-24
+updated: 2026-11-25
 ---
 **Problem**: Đề chỉ có một ví dụ viết tay; bài nhiều ảnh như `find-red-dot` thì bạn không biết dữ liệu thật trông thế nào trước khi nộp.
 **Story**: dùng thử v1, góp ý của bạn (2026-11-24).
