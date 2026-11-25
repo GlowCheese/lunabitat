@@ -85,3 +85,32 @@ One-time setup on the Pi:
 6. **Protect `main`.** Repository **Settings → Rules → Rulesets → New branch ruleset** for `main`: require a pull request before merging, and require the status checks `web` and `judge` (they can be picked once the workflow has run once).
 
 After that, merging a pull request is the deploy: watch it in the **Actions** tab. GitHub emails you when a run fails (Settings → Notifications → Actions). Runner logs: `journalctl -u 'actions.runner.*' -f`.
+
+## Backups and the SD card (D-009)
+
+The Pi runs from an SD card, so it writes as little as possible and the laptop keeps the copies.
+
+**On the Pi, once**: `deploy/pi-quiet-logs.sh` keeps the system journal in RAM (logs then last until reboot).
+
+**On the laptop, once**:
+
+```sh
+ssh-keygen -t ed25519                     # skip if ~/.ssh/id_ed25519 exists
+ssh-copy-id glowo@<pi-address>            # key login to the Pi
+git clone https://github.com/GlowCheese/lunabitat ~/Programming/lunabitat
+echo 'PI=glowo@<pi-address>' > ~/.config/lunabitat-backup.env
+~/Programming/lunabitat/deploy/backup/install.sh
+```
+
+From then on the laptop pulls a backup at boot and every 6 hours while it is on: `pg_dump` runs on the Pi and streams over ssh (nothing is written to the card), and `data/` (pictures of submissions) is mirrored. Copies live in `~/lunabitat-backups/`; the newest 28 dumps are kept. Other settings are listed at the top of `deploy/backup/pull.sh`. Logs: `journalctl -u lunabitat-backup`.
+
+**Restore** (onto a fresh Pi set up as above, service stopped):
+
+```sh
+scp ~/lunabitat-backups/db/lunabitat-<newest>.dump glowo@<pi-address>:/tmp/   # from the laptop
+rsync -a ~/lunabitat-backups/data/ glowo@<pi-address>:Programming/lunabitat/data/
+# on the Pi:
+cd ~/Programming/lunabitat/web && pg_restore --clean --if-exists --no-owner -d "$(sed -n 's/^DATABASE_URL=//p' .env)" /tmp/lunabitat-<newest>.dump
+sudo systemctl restart lunabitat
+```
+

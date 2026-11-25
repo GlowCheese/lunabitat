@@ -6,7 +6,7 @@ summary: Bài nộp chạy lần lượt qua các test, dừng ở test sai đ�
 level: owner
 status: accepted
 area: judge
-links: [F-002, D-002, D-006, F-007, F-008, F-009]
+links: [F-002, D-010, D-006, F-007, F-008, F-009]
 updated: 2026-11-24
 ---
 - Bạn viết hàm `solve` bằng Python; mỗi test gọi hàm một lần với dữ liệu ẩn. Chỉ dùng được numpy và thư viện đề cho phép (D-006).

@@ -4,11 +4,11 @@ kind: feature
 title: Xem ảnh input, đáp án và kết quả của từng test
 summary: Trang bài nộp vẽ input, đáp án và output của bạn cạnh nhau, kèm ảnh chênh lệch, để thấy sai ở đâu chứ không chỉ một chữ WA.
 level: owner
-status: building
+status: shipped
 version: v1
 area: judge
 links: [F-007, M-001]
-updated: 2026-11-24
+updated: 2026-11-25
 ---
 **Problem**: Nộp xong chỉ biết AC/WA và một dòng lý do; không thấy output của mình khác đáp án ra sao.
 **Story**: phản hồi rõ hơn, góp ý của bạn (2026-11-24).

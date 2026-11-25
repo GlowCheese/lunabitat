@@ -4,9 +4,9 @@ kind: decision
 title: Code nộp lên được chạy ở đâu
 summary: Chấm ngay trên Pi5 cho tầng 1–2; máy RTX 5060 Ti trong mạng nội bộ nhận việc nặng khi làm tầng 3.
 level: owner
-status: accepted
+status: superseded
 links: [F-002, D-001]
-updated: 2026-11-14
+updated: 2026-11-25
 ---
 **Problem**: Bộ chấm cần chỗ chạy code của bạn. Có Pi5 (luôn bật, chạy web), máy RTX 5060 Ti 16 GB cùng mạng, và Colab/Kaggle.
 **Story**: nộp là biết kết quả, không phải chuẩn bị gì thêm.
