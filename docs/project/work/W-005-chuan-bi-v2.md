@@ -17,7 +17,13 @@ updated: 2026-11-26
 3. D-012 AI grader: an OpenAI-compatible client, RouteAPI first, OpenRouter on error. Keys, base URL and spend cap go in `.env` placeholders. Rubric checks run in verify.
 4. First tier-3 problems with PyTorch (cu13 wheels for sm_120).
 
-**Open question**: RouteAPI's base URL and docs (not found by search; ask the owner).
+**RouteAPI** (docs: https://www.routeapi.ai/docs/en/quick-start/):
+- OpenAI-compatible at `https://api.routeapi.ai/v1`, with a Bearer token.
+- Fall back to OpenRouter on 403 (balance or quota), 429, 502/503 and timeouts.
+- On 401, also fall back, and log it as a config error.
+- Model ids differ per provider (`gpt-5.5` vs `openai/gpt-5.5`), so the config maps one grader model to an id per provider.
+- The token's quota and model limits are set in the RouteAPI console (owner). The app keeps its own monthly cap too.
+- `.env` placeholders: `ROUTEAPI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GRADER_MODEL`, `AI_MONTHLY_BUDGET_USD`.
 
 **Traps**:
 - The 5060 Ti needs PyTorch built for Blackwell.
