@@ -4,9 +4,10 @@ kind: decision
 title: Ba máy cùng chấm bài, máy tự nhận việc
 summary: Pi5, desktop RTX 5060 Ti và laptop cùng chấm; máy nào đang bật thì tự nhận bài nộp đang chờ mà nó chạy được, ưu tiên máy mạnh, Pi5 làm chốt cuối.
 level: owner
-status: proposed
+status: accepted
 area: compute
-links: [D-002, D-001]
+supersedes: D-002
+links: [D-001]
 updated: 2026-11-25
 ---
 **Problem**: Bài tầng 3 cần GPU (máy RTX, D-002). Desktop và laptop chỉ bật lúc bạn học hoặc làm; Pi5 luôn bật nhưng yếu; GPU 830M của laptop quá cũ cho PyTorch mới.
@@ -16,3 +17,4 @@ updated: 2026-11-25
 - B. Chia cứng theo tầng: Pi tầng 1–2, desktop tầng 3. Đơn giản nhất.
 - C. Bộ lập lịch trung tâm chọn máy theo độ nặng và tải. Phức tạp, chỉ có lợi khi nhiều người nộp.
 **Recommendation**: A. Giới hạn thời gian vẫn công bằng vì luôn đo bằng lời giải mẫu trên chính máy chấm (M-001). Trên desktop, việc chấm chạy dưới user riêng và bị giới hạn CPU, RAM.
+**Owner chọn**: A (2026-11-25). Thay D-002; đường phụ qua notebook (I-003) vẫn giữ.

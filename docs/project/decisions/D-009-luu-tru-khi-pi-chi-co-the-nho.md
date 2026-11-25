@@ -6,7 +6,7 @@ summary: Pi5 chạy trên thẻ nhớ và không có SSD; chọn chỗ đặt da
 level: owner
 status: accepted
 area: ops
-links: [D-005, D-002]
+links: [D-005, D-010]
 updated: 2026-11-25
 ---
 **Problem**: Mọi thứ đang ghi lên thẻ nhớ của Pi5: database, ảnh bài nộp, cache test (khoảng 1,8 GB, ghi lại mỗi khi đề đổi), log và mỗi lần deploy. Thẻ nhớ dễ hỏng khi bị ghi nhiều hoặc mất điện đột ngột, mà hiện chưa có bản sao lưu nào. Laptop thì không bật 24/7.

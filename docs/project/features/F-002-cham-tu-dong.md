@@ -6,7 +6,7 @@ summary: Mỗi bài có bộ chấm tự động trả về AC, WA, TLE, RTE, ho
 level: owner
 status: shipped
 area: judge
-links: [D-001, D-002]
+links: [D-001, D-010]
 version: v0
 updated: 2026-11-15
 ---
