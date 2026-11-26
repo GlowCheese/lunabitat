@@ -11,8 +11,16 @@
 
 	let a = $derived(data.attempt);
 	let page = $derived(data.pages[data.index]);
-	let prev = $derived(data.index > 0 && data.pages[data.index - 1].open ? data.index : null);
-	let next = $derived(data.index + 1 < data.pages.length && data.pages[data.index + 1].open ? data.index + 2 : null);
+	// The nearest open pages either side (1-based for ?p=), skipping locked ones: a finished attempt
+	// goes from where it stopped straight to its summary.
+	let prev = $derived.by(() => {
+		for (let i = data.index - 1; i >= 0; i--) if (data.pages[i].open) return i + 1;
+		return null;
+	});
+	let next = $derived.by(() => {
+		for (let i = data.index + 1; i < data.pages.length; i++) if (data.pages[i].open) return i + 1;
+		return null;
+	});
 	let base = $derived(`/problem/${data.problem.slug}/attempt/${a.id}`);
 	let pending = $derived(data.latest?.verdict === 'QUEUED' || data.latest?.verdict === 'RUNNING');
 	let title = $derived(page.kind === 'summary' ? 'Summary' : `Checkpoint ${page.checkpoint + 1}: ${data.problem.checkpoints?.[page.checkpoint]?.title ?? ''}`);
@@ -92,22 +100,41 @@
 		{#if data.samples && data.step}
 			<SampleTests samples={data.samples} base="/problem/{data.problem.slug}/sample" query="?c={data.step.index}" entry={data.step.entry} />
 		{/if}
-	{:else if page.kind === 'submit' && data.step && data.starter !== null}
-		<SubmitForm
-			step={data.step}
-			draftKey="{data.problem.slug}@{data.step.index}"
-			starter={data.starter}
-			failed={form}
-			action="?/submit"
-			checkpoint={data.step.index}
-			refused={a.finished
-				? 'This attempt is finished: start a new one from the problem page to submit again.'
-				: data.step.index < a.current
-					? 'This checkpoint is passed; the attempt is on a later one now.'
-					: a.pending
-						? 'Your last submission is still being judged.'
-						: null}
-		/>
+	{:else if page.kind === 'submit' && data.step}
+		{#if data.closed}
+			<!-- Nothing to submit here any more: what was submitted, read-only. -->
+			<p class="muted">
+				{#if data.closed === 'finished'}
+					This attempt is finished{data.submitted ? '; this is the last answer you submitted to this checkpoint' : ''}.
+				{:else if data.closed === 'passed'}
+					This checkpoint is passed; this is the answer that was accepted.
+				{:else}
+					Your answer is being judged: <a href="?p={data.index + 2}">see the result</a>. You can change it once the judge is done.
+				{/if}
+			</p>
+			{#if data.submitted}
+				<p>
+					<a href="/submission/{data.submitted.id}">Submission #{data.submitted.id}</a> ·
+					<Verdict verdict={data.submitted.verdict} failedTest={data.submitted.failed_test} score={data.submitted.score} />
+				</p>
+				{#if data.submitted.uploadName !== null}
+					<p>Predictions file <code>{data.submitted.uploadName}</code>.</p>
+				{:else}
+					<pre class="code">{data.submitted.code}</pre>
+				{/if}
+			{:else}
+				<p class="muted">Nothing was submitted to this checkpoint.</p>
+			{/if}
+		{:else if data.starter !== null}
+			<SubmitForm
+				step={data.step}
+				draftKey="{data.problem.slug}@{data.step.index}"
+				starter={data.starter}
+				failed={form}
+				action="?/submit"
+				checkpoint={data.step.index}
+			/>
+		{/if}
 	{:else if page.kind === 'result'}
 		{#if data.latest}
 			<p class="muted">
@@ -125,8 +152,10 @@
 					{/each}
 				</ul>
 			{/if}
-		{:else}
+		{:else if !a.finished && page.checkpoint === a.current}
 			<p class="muted">Nothing submitted to this checkpoint yet. <a href="?p={data.index}">Submit an answer</a>.</p>
+		{:else}
+			<p class="muted">Nothing was submitted to this checkpoint.</p>
 		{/if}
 	{:else if page.kind === 'summary'}
 		<p><AttemptVerdict attempt={a} /></p>
@@ -253,5 +282,9 @@
 	.error {
 		color: var(--bad);
 		margin: 0;
+	}
+	.code {
+		max-height: 32rem;
+		overflow: auto;
 	}
 </style>

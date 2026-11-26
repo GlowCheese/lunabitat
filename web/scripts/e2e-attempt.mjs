@@ -109,6 +109,8 @@ t = await waitResult(result1);
 check(/Accepted/.test(t), 'checkpoint 1 result: Accepted');
 check(/Earlier submissions to this checkpoint/.test(t), 'result page lists the earlier submission');
 check(/Next →/.test(t), 'next opens after AC');
+r = await req('GET', `${A}?p=2`);
+check(/This checkpoint is passed/.test(text(r.text)) && !/name="code"/.test(r.text), "a passed checkpoint's submit page shows the accepted answer, read-only");
 
 // Resubmitting to a passed checkpoint is refused.
 r = await submit(A, ref(0), 0);
@@ -143,6 +145,8 @@ const C = r.location;
 r = await req('POST', `${C}?/finish`, {});
 t = text((await req('GET', C)).text);
 check(/Unfinished · 0\/2/.test(t), 'verdict: Unfinished 0/2');
+r = await req('GET', `${C}?p=2`);
+check(/Nothing was submitted to this checkpoint/.test(text(r.text)) && !/name="code"/.test(r.text), "a finished attempt's submit page has nothing to submit");
 
 // Lists.
 t = text((await req('GET', '/submissions')).text);

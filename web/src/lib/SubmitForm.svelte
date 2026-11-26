@@ -10,7 +10,6 @@
 		starter,
 		failed,
 		action,
-		refused,
 		checkpoint,
 		facts
 	}: {
@@ -21,8 +20,6 @@
 		/** What a refused submit sent back. */
 		failed?: { message?: string; code?: string } | null;
 		action?: string;
-		/** Why nothing can be submitted right now, if so. */
-		refused?: string | null;
 		/** The checkpoint this form answers, inside an attempt (D-014). */
 		checkpoint?: number;
 		facts?: Snippet;
@@ -70,8 +67,7 @@
 		</label>
 	{/if}
 	{#if failed?.message}<p class="error">{failed.message}</p>{/if}
-	{#if refused}<p class="muted">{refused}</p>{/if}
-	<button disabled={!!refused}>Submit</button>
+	<button>Submit</button>
 </form>
 
 <style>
@@ -98,9 +94,6 @@
 	}
 	.error {
 		color: var(--bad);
-		margin: 0;
-	}
-	p {
 		margin: 0;
 	}
 	button {

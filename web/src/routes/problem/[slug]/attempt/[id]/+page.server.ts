@@ -30,13 +30,19 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 	const latestId = page.kind === 'result' ? here.at(-1)?.id : undefined;
 	const latest = latestId ? ((await getSubmission(latestId, user.id))?.submission ?? null) : null;
 	const pending = latest?.verdict === 'QUEUED' || latest?.verdict === 'RUNNING';
+	// Why this checkpoint takes no submission now; its submit page then shows the last one, read-only.
+	const closed = attempt.finished ? 'finished' : k < attempt.current ? 'passed' : attempt.pending ? 'pending' : null;
+	const shownId = page.kind === 'submit' && closed ? here.at(-1)?.id : undefined;
+	const shown = shownId ? await getSubmission(shownId, user.id) : null;
 	return {
 		attempt,
 		pages,
 		index,
 		html: pageHtml(problem, page),
 		step: c ? { index: k, title: c.title, kind: c.kind, entry: c.entry, libraries: c.libraries, time_budget: c.time_budget, needs: c.needs } : null,
-		starter: page.kind === 'submit' ? starterCode(problem, k) : null,
+		starter: page.kind === 'submit' && !closed ? starterCode(problem, k) : null,
+		closed,
+		submitted: shown ? { ...shown.submission, code: shown.code, uploadName: shown.uploadName } : null,
 		// The samples go with the first brief page of a checkpoint (F-007), where its data is introduced;
 		// streamed, as they may be drawn now.
 		samples:
