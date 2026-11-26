@@ -15,6 +15,7 @@ Lunabitat là kho bài luyện Computer Vision kiểu Codeforces. Claude researc
 - Không viết tài liệu bàn giao riêng. Việc dở dang ghi vào `work/`.
 - Bước cần root/sudo, hoặc đẩy lên dịch vụ bên ngoài (GitHub…): chuẩn bị sẵn rồi hỏi owner.
 - Claude (Opus 5.5) trao đổi trực tiếp với bạn và chịu trách nhiệm phát triển cả hệ sinh thái Lunabitat. Soạn đề thì giao cho subagent: Fable 5.2 (effort high) soạn, Opus 5.5 (effort high) soát đề mới; quy trình ở M-007.
+- Ít agent chạy cùng lúc (bạn nhắc 2026-11-27): nhiều agent dễ mất kiểm soát, khó fallback, nhanh cạn usage, và Fable đắt. Mặc định tối đa 3 agent cùng lúc; cần nhiều hơn thì hỏi trước.
 
 ## Thư mục này
 
