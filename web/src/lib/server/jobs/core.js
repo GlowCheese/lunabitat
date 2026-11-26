@@ -36,7 +36,8 @@ const SECRET = /DATABASE|PASSWORD|SECRET|TOKEN|API_KEY|_KEY$|CF_ACCESS/i;
  * @property {string | null} commit  the git commit this machine runs
  * @property {string} python         the Python that runs judge.py
  * @property {string} root           the repository root (judge/ and problems/)
- * @property {number} [delayS]       only claim submissions older than this (the Pi lets faster machines go first)
+ * @property {number} [delayS]       only claim submissions older than this, unless they need one of this machine's
+ *                                   caps (the desktop takes GPU work at once but leaves CPU work to the laptop)
  * @property {number} [maxLoad]      1-minute load per CPU above which only GPU jobs are claimed (timings would suffer)
  * @property {(commit: string) => Promise<void>} [follow]  called when the Pi runs another commit; may exit the process
  * @property {(message: string) => void} [log]
@@ -104,7 +105,7 @@ export function startWorker(/** @type {WorkerOptions} */ opts) {
 				select id from submissions
 				where (verdict = 'QUEUED' or (verdict = 'RUNNING' and (lease_until is null or lease_until < now())))
 					and needs <@ ${capsArray}::text[]
-					and created_at <= now() - make_interval(secs => ${delayS})
+					and (needs && ${capsArray}::text[] or created_at <= now() - make_interval(secs => ${delayS}))
 					and ${opts.commit} = (select value from settings where key = 'commit')
 					${onlyGpu ? sql`and 'gpu' = any(needs)` : sql``}
 				order by id
@@ -234,9 +235,12 @@ export function startWorker(/** @type {WorkerOptions} */ opts) {
 					await nap(SWEEP_MS);
 					continue;
 				}
-				if (notified && delayS > 0) await pause(delayS * 1000 + 500); // give faster machines their turn
+				let job = await claim();
+				if (!job && notified && delayS > 0) {
+					await pause(delayS * 1000 + 500); // the other machines' turn first
+					job = await claim();
+				}
 				notified = false;
-				const job = await claim();
 				if (job) await judgeOne(job);
 				else await nap(SWEEP_MS);
 			} catch (e) {
