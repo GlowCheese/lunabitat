@@ -241,7 +241,11 @@ export function startWorker(/** @type {WorkerOptions} */ opts) {
 				else await nap(SWEEP_MS);
 			} catch (e) {
 				if (stopping) break;
-				log(`error: ${e instanceof Error ? e.message : e}`);
+				const message = e instanceof Error ? e.message : String(e);
+				const hint = /relation "(workers|settings|submission_files)" does not exist/.test(message)
+					? ' (this database lacks migration 003: run pnpm migrate against it)'
+					: '';
+				log(`error: ${message}${hint}`);
 				await pause(ERROR_PAUSE_MS);
 			}
 		}

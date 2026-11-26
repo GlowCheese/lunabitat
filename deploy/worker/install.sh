@@ -35,6 +35,10 @@ LUNABITAT_WORKER_FOLLOW=1
 ENV
 	chmod 600 "$envfile"
 fi
+if [ ! -r "$envfile" ] || [ "$(stat -c %U "$envfile")" != "$(id -un)" ]; then
+	echo "$envfile must be yours and readable (edited with sudo?): sudo chown $(id -un): $envfile && chmod 600 $envfile" >&2
+	exit 1
+fi
 if grep -q 'PASSWORD@PI_HOST' "$envfile"; then
 	echo "Fill in DATABASE_URL in $envfile, then run this script again."
 	exit 0
