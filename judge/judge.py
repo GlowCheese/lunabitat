@@ -25,6 +25,8 @@ A problem lives in problems/<slug>/:
                  problem.md frontmatter `libraries: [opencv]` lists the extra libraries allowed
                  (dependency groups in pyproject.toml); solutions run in an environment with
                  exactly numpy plus those (judge/envs.py, D-006)
+                 problem.md frontmatter `needs: [gpu]` lists what the judging machine must offer
+                 (D-010); a submission waits until a machine with it is on
     wrong/       optional: solutions that must fail; the filename starts with the verdict they
                  must get, e.g. tle_naive.py, wa_off_by_one.py, rte_shape.py
 
@@ -54,7 +56,7 @@ PROBLEMS = Path(os.environ.get("LUNABITAT_PROBLEMS", ROOT / "problems"))
 CACHE = Path(os.environ.get("LUNABITAT_CACHE", ROOT / ".cache" / "judge"))
 RUNNER = Path(__file__).resolve().parent / "runner.py"
 
-DEFAULTS = {"tl_factor": 5.0, "tl_min": 0.5, "mem_mb": 1024, "tolerance": 1e-6, "entry": "solve", "samples": 2}
+DEFAULTS = {"tl_factor": 5.0, "tl_min": 0.5, "mem_mb": 1024, "tolerance": 1e-6, "entry": "solve", "samples": 2, "needs": []}
 STARTUP_GRACE = 10.0  # seconds allowed for interpreter + numpy import + loading the solution
 REF_TIMING_RUNS = 3  # the reference runs this many times; each test keeps its fastest time
 

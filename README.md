@@ -30,7 +30,11 @@ Environment variables of the web app (in `web/.env` or the service environment):
 | `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD` | empty (check off) | Cloudflare Access verification, production only (DEPLOY.md) |
 | `LUNABITAT_ISOLATE` | `1` | `0` runs solutions with the judge's own Python, without per-problem environments |
 | `LUNABITAT_PYTHON` | `<root>/.venv/bin/python` if it exists, else `python3` | Python that runs the judge (needs numpy) |
-| `LUNABITAT_DATA` | `<root>/data` | Pictures of submissions' sample tests (`visuals/<id>/`) |
+| `LUNABITAT_DATA` | `<root>/data` | Pictures of submissions judged before D-010 (`visuals/<id>/`); newer ones are in the database |
+| `LUNABITAT_WORKER` | on | `off`: this web app judges nothing itself, only the judging machines do (D-010) |
+| `LUNABITAT_WORKER_NAME` | host name | Name of this machine in the web app |
+| `LUNABITAT_WORKER_CAPS` | empty | What this machine offers to problems' `needs:`, comma-separated, e.g. `gpu` |
+| `LUNABITAT_WORKER_DELAY` | `5` | Seconds the web app's own judge waits, so a faster judging machine takes the submission first |
 
 ## Deploy
 

@@ -114,3 +114,31 @@ cd ~/Programming/lunabitat/web && pg_restore --clean --if-exists --no-owner -d "
 sudo systemctl restart lunabitat
 ```
 
+## Judging machines (D-010)
+
+The Pi judges by itself. The desktop and the laptop can judge too: each machine that is on takes waiting submissions from the Pi's database. The desktop takes them first, and the Pi only takes a submission after it has waited 5 seconds. A submission whose problem `needs: [gpu]` waits until a machine with a GPU is on. A machine only judges with the same commit as the Pi, and it updates itself when the Pi deploys.
+
+**On the Pi, once per machine** (`<ip>` is the machine's address on the home network, e.g. from `hostname -I` on it):
+
+```sh
+deploy/worker/create-role.sh <ip>
+```
+
+The first run asks you to choose a password for the `lunabitat_worker` role. The script then lets that address in (`pg_hba.conf`) and prints the `DATABASE_URL` to use. The role can only read and judge submissions; it cannot see accounts or sessions.
+
+**On the machine** (it needs git, node, pnpm and uv):
+
+```sh
+~/Programming/lunabitat/deploy/worker/install.sh    # from any checkout; makes ~/lunabitat-worker
+nano ~/lunabitat-worker/web/.env                    # put the password and the Pi's address in DATABASE_URL
+~/Programming/lunabitat/deploy/worker/install.sh    # again: prepares the environments, starts the service
+```
+
+`install.sh` finds a usable GPU by itself (compute capability 7.5 or newer, so the laptop's 830M does not count) and writes `LUNABITAT_WORKER_CAPS=gpu` when it finds one. The service has a few protections:
+
+- It runs as you, but sees only its own checkout and the tool caches, not the rest of your home folder.
+- It has low CPU and I/O priority and at most 60% of the RAM (`LUNABITAT_WORKER_MEMORY` changes that).
+- While the machine is busy (load above `LUNABITAT_WORKER_MAX_LOAD`, default 0.6 per CPU) it leaves ordinary submissions to the Pi, so your own work does not distort the timings.
+
+Logs: `journalctl -u lunabitat-worker -f`. To stop judging on a machine: `sudo systemctl disable --now lunabitat-worker`. A submission it was judging goes back to the queue. If a machine dies mid-judging, another one takes the submission after about a minute.
+

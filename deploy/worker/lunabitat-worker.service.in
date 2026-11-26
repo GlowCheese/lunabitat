@@ -1,0 +1,33 @@
+# Rendered by deploy/worker/install.sh.
+[Unit]
+Description=Lunabitat judging machine (D-010)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=@USER@
+WorkingDirectory=@DIR@/web
+EnvironmentFile=@DIR@/web/.env
+Environment=PATH=@PATH@
+ExecStart=@NODE@ scripts/worker.js
+# Also after it updates itself to the Pi's commit (it exits on purpose).
+Restart=always
+RestartSec=5
+TimeoutStopSec=20
+
+# Give way to your own work on this machine.
+Nice=10
+CPUWeight=20
+IOWeight=20
+MemoryMax=@MEM@
+
+# Submitted code runs here: hide your home folder except what judging needs.
+ProtectHome=tmpfs
+BindPaths=@DIR@ @RW@
+BindReadOnlyPaths=@RO@
+ProtectSystem=strict
+PrivateTmp=yes
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

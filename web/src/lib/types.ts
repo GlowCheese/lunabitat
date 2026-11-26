@@ -6,6 +6,8 @@ export type Problem = {
 	tags: string[];
 	similar?: string[];
 	libraries: string[];
+	/** What the judging machine must offer, e.g. ['gpu'] (D-010). */
+	needs: string[];
 	statement: string;
 	entry: string;
 };
@@ -44,5 +46,8 @@ export type Submission = {
 	detail?: string;
 	tests?: TestResult[];
 	score?: Score;
+	/** The machine that judged (or is judging) it (D-010). */
+	worker?: string;
+	needs?: string[];
 	visuals?: TestVisual[];
 };
