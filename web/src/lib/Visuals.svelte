@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type { Panel, VisualRow } from '$lib/types';
 
-	/** Rows of pictures and numbers drawn by the judge; `base` is the URL folder of the images. */
-	let { rows, base }: { rows: VisualRow[]; base: string } = $props();
+	/** Rows of pictures and numbers drawn by the judge; `base` is the URL folder of the images, `query` goes after each. */
+	let { rows, base, query = '' }: { rows: VisualRow[]; base: string; query?: string } = $props();
 
 	const SMALL = 160; // tiny images are blown up (pixelated) to at least this
 	const LARGE = 384;
@@ -25,7 +25,7 @@
 					<figure>
 						<div class="title">{p.title}</div>
 						{#if p.image}
-							<img src="{base}/{p.image}" alt={p.title} width={s?.width} height={s?.height} loading="lazy" />
+							<img src="{base}/{p.image}{query}" alt={p.title} width={s?.width} height={s?.height} loading="lazy" />
 						{/if}
 						{#if p.text}<pre>{p.text}</pre>{/if}
 						{#if p.caption}<figcaption class="caption">{p.caption}</figcaption>{/if}

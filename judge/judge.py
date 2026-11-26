@@ -1,11 +1,12 @@
 """Lunabitat judge.
 
     python3 judge/judge.py list                       every problem as JSON (frontmatter + statement)
-    python3 judge/judge.py run <slug> <solution.py> [--artifacts DIR]
+    python3 judge/judge.py run <slug> <solution.py|predictions.npy> [--checkpoint N] [--artifacts DIR]
                                                       judge a solution, print the result as JSON;
                                                       with DIR, draw the sample tests there (F-008)
-    python3 judge/judge.py samples <slug>             draw the sample tests, print their manifest (F-007)
-    python3 judge/judge.py verify [slug ...]          reference solutions must AC, wrong/ ones must not
+    python3 judge/judge.py samples <slug> [--checkpoint N]   draw the sample tests, print their manifest (F-007)
+    python3 judge/judge.py verify [slug ...]          reference solutions must AC, wrong/ ones must not;
+                                                      problems needing what LUNABITAT_WORKER_CAPS lacks are skipped
     python3 judge/judge.py envs [--prune]             build every problem's environment; --prune drops unused ones
 
 A problem lives in problems/<slug>/:
@@ -29,6 +30,18 @@ A problem lives in problems/<slug>/:
                  (D-010); a submission waits until a machine with it is on
     wrong/       optional: solutions that must fail; the filename starts with the verdict they
                  must get, e.g. tle_naive.py, wa_off_by_one.py, rte_shape.py
+
+A multi-step problem (D-011) keeps only its introduction in problem.md and has one folder per
+checkpoint, problems/<slug>/checkpoints/NN-name/, holding checkpoint.md (frontmatter that
+overrides the problem's, e.g. `title`, `kind`, `needs`, `time_budget`, plus that step's statement)
+and the files above (gen.py, ref.py, check.py, visual.py, wrong/). The web shows a checkpoint once
+the previous one is AC. `--checkpoint N` (from 0) picks one; a one-step problem is checkpoint 0.
+    kind: code          the default: a solve() function, judged as above
+    kind: predictions   gen.py makes one test (the test set); the statement offers its inputs as
+                        inputs.npz and the submission is an .npy of outputs, checked by check.py;
+                        ref.py and wrong/*.py are code whose output is graded the same way
+    time_budget: S      a fixed time limit of S seconds per test instead of the reference factor
+                        (training within a compute budget)
 
 The time limit of each test is max(tl_min, tl_factor * reference time on the same machine),
 the reference time being the fastest of REF_TIMING_RUNS runs, so limits stay fair on a slow machine (Raspberry Pi) without calibration.
@@ -56,6 +69,7 @@ PROBLEMS = Path(os.environ.get("LUNABITAT_PROBLEMS", ROOT / "problems"))
 CACHE = Path(os.environ.get("LUNABITAT_CACHE", ROOT / ".cache" / "judge"))
 RUNNER = Path(__file__).resolve().parent / "runner.py"
 
+KINDS = ("code", "predictions")  # how a checkpoint is submitted (D-011); more come with problems that need them
 DEFAULTS = {"tl_factor": 5.0, "tl_min": 0.5, "mem_mb": 1024, "tolerance": 1e-6, "entry": "solve", "samples": 2, "needs": []}
 STARTUP_GRACE = 10.0  # seconds allowed for interpreter + numpy import + loading the solution
 REF_TIMING_RUNS = 3  # the reference runs this many times; each test keeps its fastest time
@@ -90,26 +104,70 @@ def _value(v: str):
     return v
 
 
-def load_problem(slug: str, with_env: bool = False) -> dict:
+def checkpoint_dirs(slug: str) -> list[Path]:
+    """The checkpoint folders of a multi-step problem (D-011), in order; [] for a one-step problem."""
+    base = PROBLEMS / slug / "checkpoints"
+    return sorted(d for d in base.iterdir() if (d / "checkpoint.md").is_file()) if base.is_dir() else []
+
+
+def load_problem(slug: str, with_env: bool = False, checkpoint: int = 0) -> dict:
+    """A problem, or one checkpoint of a multi-step problem: the checkpoint's frontmatter overrides
+    the problem's, and its folder holds gen.py, ref.py, check.py, visual.py and wrong/."""
     folder = PROBLEMS / slug
     meta, statement = parse_frontmatter((folder / "problem.md").read_text(encoding="utf8"))
-    meta = {**DEFAULTS, **meta, "slug": slug}
+    meta = {**DEFAULTS, **meta, "slug": slug, "key": slug, "checkpoint": checkpoint, "kind": meta.get("kind", "code")}
     meta["statement"] = statement
     meta["dir"] = folder
+    dirs = checkpoint_dirs(slug)
+    if dirs:
+        if not 0 <= checkpoint < len(dirs):
+            raise ValueError(f"{slug} has checkpoints 0..{len(dirs) - 1}, not {checkpoint}")
+        cmeta, cstatement = parse_frontmatter((dirs[checkpoint] / "checkpoint.md").read_text(encoding="utf8"))
+        meta.update(cmeta)
+        meta.update(dir=dirs[checkpoint], key=f"{slug}@{checkpoint}", checkpoint_statement=cstatement)
+        meta.setdefault("kind", "code")
+    elif checkpoint != 0:
+        raise ValueError(f"{slug} has no checkpoints")
+    if meta["kind"] not in KINDS:
+        raise ValueError(f"{slug}: unknown kind {meta['kind']!r} (known: {', '.join(KINDS)})")
     meta["libraries"] = envs.libraries(meta)
+    meta["needs"] = sorted(set([meta["needs"]] if isinstance(meta["needs"], str) else meta["needs"] or []))
     if with_env:
         meta["python"] = envs.python_for(meta)
     return meta
 
 
 def list_problems() -> list[dict]:
+    """Every problem for the web app; a multi-step one lists its checkpoints (their statements,
+    kinds and needs), and its own `needs` is everything any checkpoint needs."""
     out = []
     for folder in sorted(PROBLEMS.iterdir()):
         if (folder / "problem.md").is_file():
             p = load_problem(folder.name)
-            p.pop("dir")
+            dirs = checkpoint_dirs(folder.name)
+            if dirs:
+                steps = [load_problem(folder.name, checkpoint=i) for i in range(len(dirs))]
+                p["checkpoints"] = [
+                    {"index": i, "title": c.get("title", f"Checkpoint {i + 1}"), "kind": c["kind"], "needs": c["needs"],
+                     "statement": c["checkpoint_statement"], "time_budget": c.get("time_budget"), "entry": c["entry"],
+                     "libraries": c["libraries"]}
+                    for i, c in enumerate(steps)
+                ]
+                p["needs"] = sorted({n for c in steps for n in c["needs"]})
+                p["libraries"] = sorted({g for c in steps for g in c["libraries"]})
+            for k in ("dir", "key", "checkpoint", "checkpoint_statement"):
+                p.pop(k, None)
             out.append(p)
     return out
+
+
+def machine_caps() -> set[str]:
+    """What this machine offers (LUNABITAT_WORKER_CAPS, e.g. "gpu"), as for the worker (D-010)."""
+    return {c.strip() for c in os.environ.get("LUNABITAT_WORKER_CAPS", "").split(",") if c.strip()}
+
+
+def runnable_here(problem: dict) -> bool:
+    return set(problem["needs"]) <= machine_caps()
 
 
 def _import(path: Path, name: str):
@@ -124,9 +182,11 @@ def _import(path: Path, name: str):
 def _fingerprint(problem: dict) -> str:
     h = hashlib.sha256(envs.key_of(problem["python"]).encode())
     h.update(f"timing runs {REF_TIMING_RUNS}".encode())  # how reference times are measured
-    for name in ("gen.py", "ref.py", "problem.md", "check.py"):
+    for name in ("gen.py", "ref.py", "problem.md", "checkpoint.md", "check.py"):
         if (problem["dir"] / name).is_file():
             h.update((problem["dir"] / name).read_bytes())
+    if problem["dir"] != PROBLEMS / problem["slug"]:  # a checkpoint: the problem's own frontmatter counts too
+        h.update((PROBLEMS / problem["slug"] / "problem.md").read_bytes())
     return h.hexdigest()[:16]
 
 
@@ -150,22 +210,24 @@ class _locked:
 
 def prepare(problem: dict) -> tuple[Path, int, list[float]]:
     """Write the tests and the reference outputs and times, once per version of the problem."""
-    with _locked(problem["slug"]):
+    with _locked(problem["key"]):
         return _prepare(problem)
 
 
 def _prepare(problem: dict) -> tuple[Path, int, list[float]]:
     import numpy as np
 
-    folder = CACHE / problem["slug"] / _fingerprint(problem)
+    folder = CACHE / problem["key"] / _fingerprint(problem)
     meta_file = folder / "ref.json"
     if meta_file.is_file():
         meta = json.loads(meta_file.read_text())
         return folder, meta["n"], meta["times"]
 
-    shutil.rmtree(CACHE / problem["slug"], ignore_errors=True)
+    shutil.rmtree(CACHE / problem["key"], ignore_errors=True)
     folder.mkdir(parents=True)
-    tests = _import(problem["dir"] / "gen.py", f"gen_{problem['slug']}").tests()
+    tests = _import(problem["dir"] / "gen.py", f"gen_{problem['key']}").tests()
+    if problem["kind"] == "predictions" and len(tests) != 1:
+        raise RuntimeError(f"{problem['key']}: a predictions checkpoint has exactly one test (the test set), not {len(tests)}")
     for i, args in enumerate(tests):
         np.savez(folder / f"{i}.npz", **{k: np.asarray(v) for k, v in args.items() if not k.startswith("_")})
         hidden = {k: np.asarray(v) for k, v in args.items() if k.startswith("_")}
@@ -179,7 +241,7 @@ def _prepare(problem: dict) -> tuple[Path, int, list[float]]:
     times = [t["time"] for t in res["tests"]]
     # The time limits scale with these, so a slow outlier would let a too-slow solution pass:
     # keep each test's fastest of a few runs.
-    for _ in range(REF_TIMING_RUNS - 1):
+    for _ in range(0 if problem.get("time_budget") else REF_TIMING_RUNS - 1):  # a fixed budget needs no timing
         again = _run(problem["dir"] / "ref.py", problem, folder, len(tests), "timing", limits=None)
         if again["verdict"] == "AC":
             times = [min(a, t["time"]) for a, t in zip(times, again["tests"])]
@@ -198,6 +260,8 @@ def _prepare(problem: dict) -> tuple[Path, int, list[float]]:
 
 
 def sample_indices(problem: dict, n: int) -> list[int]:
+    if problem["kind"] == "predictions":
+        return []  # its one test is the hidden test set
     value = problem.get("samples", 2)
     picked = list(range(int(value))) if isinstance(value, (int, float)) else [int(i) for i in value]
     return [i for i in picked if 0 <= i < n]
@@ -366,10 +430,23 @@ def default_check(expected, got, tol: float) -> tuple[bool, str]:
     return True, ""
 
 
-def judge(slug: str, solution: Path, artifacts: Path | None = None) -> dict:
-    problem = load_problem(slug, with_env=True)
+def time_limits(problem: dict, ref_times: list[float]) -> list[float]:
+    """Relative to the reference on this machine, or a fixed budget (`time_budget:` seconds per test,
+    for training within a compute budget, D-011)."""
+    if problem.get("time_budget"):
+        return [float(problem["time_budget"])] * len(ref_times)
+    return [max(float(problem["tl_min"]), float(problem["tl_factor"]) * t) for t in ref_times]
+
+
+MAX_PREDICTIONS_MB = 64
+
+
+def judge(slug: str, solution: Path, artifacts: Path | None = None, checkpoint: int = 0) -> dict:
+    problem = load_problem(slug, with_env=True, checkpoint=checkpoint)
     folder, n, ref_times = prepare(problem)
-    limits = [max(float(problem["tl_min"]), float(problem["tl_factor"]) * t) for t in ref_times]
+    if problem["kind"] == "predictions" and solution.suffix != ".py":
+        return _judge_predictions(problem, folder, solution)
+    limits = time_limits(problem, ref_times)
 
     with tempfile.TemporaryDirectory(prefix="luna-") as work:
         work = Path(work)
@@ -386,6 +463,32 @@ def judge(slug: str, solution: Path, artifacts: Path | None = None) -> dict:
         res["score"] = _total_score(scores)  # {score, correct, total, need}
     if res["verdict"] == "AC":
         res["max_time"] = max((t["time"] for t in res["tests"]), default=0.0)
+    return res
+
+
+def _judge_predictions(problem: dict, folder: Path, file: Path) -> dict:
+    """A predictions checkpoint: the submission is an .npy of outputs for the one (hidden) test."""
+    import numpy as np
+
+    if file.stat().st_size > MAX_PREDICTIONS_MB * 1024 * 1024:
+        return {"verdict": "WA", "detail": f"the file is larger than {MAX_PREDICTIONS_MB} MB", "tests": [], "n_tests": 1}
+    with tempfile.TemporaryDirectory(prefix="luna-") as work:
+        work = Path(work)
+        try:
+            got = np.load(file, allow_pickle=False)
+            if not isinstance(got, np.ndarray):
+                raise ValueError("expected one array saved with np.save, not an .npz archive")
+            np.save(work / "0.out.npy", got)
+        except Exception as e:  # noqa: BLE001
+            return {"verdict": "WA", "detail": f"could not read the predictions: {e}", "tests": [], "n_tests": 1}
+        message, score = _checker(problem, folder, work)(0)
+    test = {"test": 0, "verdict": "OK" if message is None else "WA", "time": None}
+    res = {"verdict": "AC" if message is None else "WA", "tests": [test], "n_tests": 1}
+    if message is not None:
+        res.update(failed_test=0, detail=message)
+    if score:
+        test["score"] = score
+        res["score"] = _total_score([score])
     return res
 
 
@@ -407,16 +510,17 @@ def _draw_samples(problem: dict, folder: Path, n: int, dest: Path, prefix: str, 
     return drawn
 
 
-def samples(slug: str) -> dict:
-    """Draw the sample tests once per version of the problem; also save each as a .npz to download."""
-    problem = load_problem(slug, with_env=True)
+def samples(slug: str, checkpoint: int = 0) -> dict:
+    """Draw the sample tests once per version of the problem; also save each as a .npz to download.
+    A predictions checkpoint has no samples but `inputs.npz`: the test set without its answers."""
+    problem = load_problem(slug, with_env=True, checkpoint=checkpoint)
     folder, n, _ = prepare(problem)
     h = hashlib.sha256(Path(visual.__file__).read_bytes() + Path(__file__).read_bytes())
     if (problem["dir"] / "visual.py").is_file():
         h.update((problem["dir"] / "visual.py").read_bytes())
     dest = folder / f"samples-{h.hexdigest()[:12]}"
     manifest = dest / "manifest.json"
-    with _locked(slug):
+    with _locked(problem["key"]):
         if not manifest.is_file():
             _write_samples(problem, folder, n, dest)
     return {"dir": str(dest.resolve()), **json.loads(manifest.read_text())}
@@ -427,14 +531,18 @@ def _write_samples(problem: dict, folder: Path, n: int, dest: Path) -> None:
 
     for old in folder.glob("samples-*"):
         shutil.rmtree(old, ignore_errors=True)
+    dest.mkdir(parents=True, exist_ok=True)
     drawn = _draw_samples(problem, folder, n, dest, prefix="s", out_dir=None)
     for entry in drawn:
         i = entry["test"]
         args = _load_args(folder, i)  # a sample's ground truth ("_" keys) is visible too
         np.savez(dest / f"sample{i}.npz", **{k: np.asarray(v) for k, v in args.items()}, expected=np.load(folder / f"{i}.expected.npy"))
         entry["npz"] = f"sample{i}.npz"
-    reference = json.loads((folder / "ref.json").read_text()).get("reference")
-    (dest / "manifest.json").write_text(json.dumps({"samples": drawn, "reference": reference}))
+    manifest = {"samples": drawn, "reference": json.loads((folder / "ref.json").read_text()).get("reference")}
+    if problem["kind"] == "predictions":
+        np.savez(dest / "inputs.npz", **{k: v for k, v in _load_args(folder, 0).items() if not k.startswith("_")})
+        manifest["inputs"] = "inputs.npz"
+    (dest / "manifest.json").write_text(json.dumps(manifest))
 
 
 def _link_or_copy(src: Path, dst: Path) -> None:
@@ -448,25 +556,38 @@ def _link_or_copy(src: Path, dst: Path) -> None:
 
 
 def verify(slugs: list[str]) -> bool:
+    """Every checkpoint: the reference must AC, each wrong/ solution must get the verdict its name
+    starts with. A checkpoint needing what this machine lacks (e.g. a GPU) is skipped, not failed.
+    For a predictions checkpoint, ref.py and wrong/*.py are code whose output is graded as the file."""
     ok = True
     for slug in slugs or [p["slug"] for p in list_problems()]:
-        problem = load_problem(slug)
-        try:
-            res = judge(slug, problem["dir"] / "ref.py")
-            line = f"{slug}: ref {res['verdict']}{_score_text(res)}"
-            ok &= res["verdict"] == "AC"
-            samples(slug)  # a drawing or sample bug fails verification too
-        except Exception as e:  # noqa: BLE001
-            print(f"{slug}: ERROR {e}")
-            ok = False
-            continue
-        for wrong in sorted((problem["dir"] / "wrong").glob("*.py")) if (problem["dir"] / "wrong").is_dir() else []:
-            want = wrong.name.split("_", 1)[0].upper()
-            r = judge(slug, wrong)
-            got = r["verdict"]
-            line += f", {wrong.name} {got}{_score_text(r)}{'' if got == want else f' (expected {want})'}"
-            ok &= got == want
-        print(line)
+        for k in range(max(1, len(checkpoint_dirs(slug)))):
+            ok &= _verify_one(slug, k)
+    return ok
+
+
+def _verify_one(slug: str, k: int) -> bool:
+    problem = load_problem(slug, checkpoint=k)
+    name = problem["key"]
+    if not runnable_here(problem):
+        print(f"{name}: skipped (needs {', '.join(problem['needs'])}; set LUNABITAT_WORKER_CAPS on a machine that has it)")
+        return True
+    ok = True
+    try:
+        res = judge(slug, problem["dir"] / "ref.py", checkpoint=k)
+        line = f"{name}: ref {res['verdict']}{_score_text(res)}"
+        ok &= res["verdict"] == "AC"
+        samples(slug, k)  # a drawing or sample bug fails verification too
+    except Exception as e:  # noqa: BLE001
+        print(f"{name}: ERROR {e}")
+        return False
+    for wrong in sorted((problem["dir"] / "wrong").glob("*.py")) if (problem["dir"] / "wrong").is_dir() else []:
+        want = wrong.name.split("_", 1)[0].upper()
+        r = judge(slug, wrong, checkpoint=k)
+        got = r["verdict"]
+        line += f", {wrong.name} {got}{_score_text(r)}{'' if got == want else f' (expected {want})'}"
+        ok &= got == want
+    print(line)
     return ok
 
 
@@ -475,15 +596,22 @@ def _score_text(res: dict) -> str:
 
 
 def build_envs(prune: bool) -> int:
+    """Build the environment of every checkpoint this machine can judge; the Pi never builds
+    a GPU problem's environment (gigabytes of CUDA libraries on its SD card)."""
     keys = set()
-    for p in list_problems():
-        try:
-            python = envs.python_for(p)
-        except envs.EnvError as e:
-            print(f"{p['slug']}: {e}", file=sys.stderr)
-            return 1
-        keys.add(envs.key_of(python))
-        print(f"{p['slug']}: numpy{''.join(', ' + g for g in p['libraries'])}")
+    for slug in [p["slug"] for p in list_problems()]:
+        for k in range(max(1, len(checkpoint_dirs(slug)))):
+            p = load_problem(slug, checkpoint=k)
+            if not runnable_here(p):
+                print(f"{p['key']}: skipped (needs {', '.join(p['needs'])})")
+                continue
+            try:
+                python = envs.python_for(p)
+            except envs.EnvError as e:
+                print(f"{p['key']}: {e}", file=sys.stderr)
+                return 1
+            keys.add(envs.key_of(python))
+            print(f"{p['key']}: numpy{''.join(', ' + g for g in p['libraries'])}")
     if prune:
         for name in envs.prune(keys):
             print(f"removed {name}")
@@ -505,14 +633,15 @@ def main(argv: list[str]) -> int:
         return 0
     if argv[0] == "envs":
         return build_envs("--prune" in argv)
+    checkpoint = int(argv[argv.index("--checkpoint") + 1]) if "--checkpoint" in argv else 0
     if argv[0] == "samples":
-        print(json.dumps(samples(argv[1])))
+        print(json.dumps(samples(argv[1], checkpoint)))
         return 0
     if argv[0] == "run":
         artifacts = Path(argv[argv.index("--artifacts") + 1]).resolve() if "--artifacts" in argv else None
         try:
-            print(json.dumps(judge(argv[1], Path(argv[2]).resolve(), artifacts)))
-        except envs.EnvError as e:
+            print(json.dumps(judge(argv[1], Path(argv[2]).resolve(), artifacts, checkpoint)))
+        except (envs.EnvError, ValueError) as e:
             print(json.dumps({"verdict": "JUDGE_ERROR", "detail": str(e)}))
         return 0
     return 0 if verify(argv[1:]) else 1

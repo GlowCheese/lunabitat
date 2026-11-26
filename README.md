@@ -52,6 +52,10 @@ uv run judge/judge.py run box-iou my_solution.py
 
 A `check.py` that returns a third value `{"correct", "total", "need"}` makes the problem scored: every test runs and the result is correct/total; `verify` prints the scores of the reference and wrong solutions and refuses a reference below the pass mark.
 
+## Multi-step problems (D-011)
+
+A problem may be a chain of checkpoints: `problems/<slug>/checkpoints/NN-name/`, each with a `checkpoint.md` and its own gen/ref/check files (format in the `judge/judge.py` docstring). The web shows a checkpoint once the previous one is AC. A `kind: predictions` checkpoint offers its test inputs as a download and takes an `.npy` of outputs. `needs: [gpu]` sends a checkpoint to a GPU machine, and `verify` and `envs` skip it on machines without one (`LUNABITAT_WORKER_CAPS=gpu uv run judge/judge.py verify <slug>` on the desktop). The Pi's service needs `BODY_SIZE_LIMIT=70M` for uploads (in `deploy/lunabitat.service.in`).
+
 ## Libraries per problem
 
 A problem may allow extra libraries with `libraries: [opencv]` in its frontmatter. Each name is a dependency group in `pyproject.toml`; versions are pinned by `uv.lock`. Solutions (and the reference solution) run in an environment with numpy plus exactly those groups, built by uv under `.cache/envs/` and made read-only, so a library that is not allowed cannot be imported.

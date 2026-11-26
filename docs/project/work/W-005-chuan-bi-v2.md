@@ -13,7 +13,7 @@ updated: 2026-11-26
 
 **Next, in order**:
 1. D-010 worker: done (#15, #16). Desktop (gpu) and laptop (CPU, waits 2 s) judge production, the Pi waits 5 s; M-005 describes it.
-2. D-011 format, design:
+2. D-011 format (branch `claude/checkpoints`): judge and web done, M-006 written. Tested with a fixture problem (code, predictions, needs gpu, time budget) and with the worker through a local PostgreSQL. After merge, the owner re-runs `deploy/install-service.sh` on the Pi (BODY_SIZE_LIMIT for uploads). Next: the first tier-3 problem. Design:
    - A checkpoint is a sub-folder `problems/<slug>/checkpoints/NN-<name>/`. Each holds the same files a problem has today (statement part, gen/ref/check, optional visual.py), plus a `kind:` (code, predictions; later model, notebook, interactive, text).
    - A problem without checkpoints is one checkpoint, so the 42 current problems stay valid.
    - Submissions get a `checkpoint` column; `judge.py run --checkpoint N`.

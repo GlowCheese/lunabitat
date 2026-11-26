@@ -12,5 +12,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	const s = found.submission;
 	// While it waits: which machines are on, to say why it waits (D-010).
 	const machines = s.verdict === 'QUEUED' || s.verdict === 'RUNNING' ? await onlineWorkers() : [];
-	return { ...found, title: problem?.title ?? s.slug, machines };
+	const step = problem?.checkpoints?.length ? problem.checkpoints[s.checkpoint ?? 0] : undefined;
+	const stepTitle = step ? `Checkpoint ${step.index + 1}: ${step.title}` : null;
+	return { ...found, title: problem?.title ?? s.slug, stepTitle, machines };
 };
