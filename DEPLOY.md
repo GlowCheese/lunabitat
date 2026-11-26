@@ -98,7 +98,7 @@ The Pi runs from an SD card, so it writes as little as possible and the laptop k
 ssh-keygen -t ed25519                     # skip if ~/.ssh/id_ed25519 exists
 ssh-copy-id glowo@<pi-address>            # key login to the Pi
 git clone https://github.com/GlowCheese/lunabitat ~/Programming/lunabitat
-echo 'PI=glowo@<pi-address>' > ~/.config/lunabitat-backup.env
+mkdir -p ~/.config && echo 'PI=glowo@<pi-address>' > ~/.config/lunabitat-backup.env   # e.g. glowo@192.168.1.20
 ~/Programming/lunabitat/deploy/backup/install.sh
 ```
 
