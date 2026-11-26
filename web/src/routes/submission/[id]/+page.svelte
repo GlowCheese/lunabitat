@@ -16,6 +16,13 @@
 		return () => clearInterval(timer);
 	});
 
+	// A queued submission that no machine online can take (e.g. it needs a GPU and the desktop is off).
+	let missing = $derived(
+		s.verdict === 'QUEUED' && s.needs?.length
+			? s.needs.filter((n) => !data.machines.some((m) => m.caps.includes(n)))
+			: []
+	);
+
 	const pct = (x: number) => `${Math.floor(x * 100)}%`;
 	const ms = (t: number | null) => (t === null ? '' : `${Math.round(t * 1000)} ms`);
 </script>
@@ -31,6 +38,14 @@
 		<Verdict verdict={s.verdict} failedTest={s.failed_test} score={s.score} />
 		{#if s.max_time !== undefined}· {ms(s.max_time)}{/if}
 	</p>
+	{#if missing.length}
+		<p class="muted">Waiting for a machine with: {missing.join(', ')}. It is judged as soon as one is on.</p>
+	{:else if s.verdict === 'QUEUED' && !data.machines.length}
+		<p class="muted">Waiting for a judging machine.</p>
+	{/if}
+	{#if s.worker}
+		<p class="muted">{s.verdict === 'RUNNING' ? 'Judging on' : 'Judged on'} {s.worker}.</p>
+	{/if}
 	{#if s.verdict === 'AC'}
 		<p class="muted">Passed all {s.n_tests} tests.</p>
 	{/if}

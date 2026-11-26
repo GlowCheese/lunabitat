@@ -2,16 +2,17 @@ import { redirect, type Handle, type ServerInit } from '@sveltejs/kit';
 import { SESSION_COOKIE, clearSessionCookie, setSessionCookie, validateSession } from '$lib/server/auth';
 import { accessEnabled, verifyAccessToken } from '$lib/server/cfaccess';
 import { closeDb } from '$lib/server/db';
-import { resumePending, stopJudging } from '$lib/server/submissions';
+import { startLocalWorker, stopLocalWorker } from '$lib/server/jobs/local';
 
 export const init: ServerInit = async () => {
 	// adapter-node already handles SIGTERM: it stops accepting requests and closes connections,
-	// then emits this event. What is left is ours: the judge in progress and the database pool.
+	// then emits this event. What is left is ours: the submission being judged here goes back to
+	// the queue (D-010), then the database pool closes.
 	(process as NodeJS.EventEmitter).once('sveltekit:shutdown', async () => {
-		stopJudging();
+		await stopLocalWorker();
 		await closeDb();
 	});
-	await resumePending();
+	await startLocalWorker();
 };
 
 const PUBLIC_PATHS = new Set(['/login']);

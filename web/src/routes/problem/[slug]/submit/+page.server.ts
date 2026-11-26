@@ -25,7 +25,7 @@ export const actions: Actions = {
 		if (new TextEncoder().encode(code).length > MAX_CODE_BYTES) {
 			return fail(400, { message: 'The solution is larger than 256 KB.', code });
 		}
-		const id = await createSubmission(user.id, problem.slug, code);
+		const id = await createSubmission(user.id, problem.slug, code, problem.needs ?? []);
 		redirect(303, `/submission/${id}`);
 	}
 };

@@ -25,6 +25,8 @@ A problem lives in problems/<slug>/:
                  problem.md frontmatter `libraries: [opencv]` lists the extra libraries allowed
                  (dependency groups in pyproject.toml); solutions run in an environment with
                  exactly numpy plus those (judge/envs.py, D-006)
+                 problem.md frontmatter `needs: [gpu]` lists what the judging machine must offer
+                 (D-010); a submission waits until a machine with it is on
     wrong/       optional: solutions that must fail; the filename starts with the verdict they
                  must get, e.g. tle_naive.py, wa_off_by_one.py, rte_shape.py
 
@@ -54,7 +56,7 @@ PROBLEMS = Path(os.environ.get("LUNABITAT_PROBLEMS", ROOT / "problems"))
 CACHE = Path(os.environ.get("LUNABITAT_CACHE", ROOT / ".cache" / "judge"))
 RUNNER = Path(__file__).resolve().parent / "runner.py"
 
-DEFAULTS = {"tl_factor": 5.0, "tl_min": 0.5, "mem_mb": 1024, "tolerance": 1e-6, "entry": "solve", "samples": 2}
+DEFAULTS = {"tl_factor": 5.0, "tl_min": 0.5, "mem_mb": 1024, "tolerance": 1e-6, "entry": "solve", "samples": 2, "needs": []}
 STARTUP_GRACE = 10.0  # seconds allowed for interpreter + numpy import + loading the solution
 REF_TIMING_RUNS = 3  # the reference runs this many times; each test keeps its fastest time
 
@@ -372,10 +374,7 @@ def judge(slug: str, solution: Path, artifacts: Path | None = None) -> dict:
     with tempfile.TemporaryDirectory(prefix="luna-") as work:
         work = Path(work)
         for i in range(n):
-            if _same_fs(folder, work):
-                os.link(folder / f"{i}.npz", work / f"{i}.npz")
-            else:
-                shutil.copy(folder / f"{i}.npz", work)
+            _link_or_copy(folder / f"{i}.npz", work / f"{i}.npz")
         sol = work / "solution.py"
         shutil.copy(solution, sol)
         res = _run(sol, problem, work, n, "out", limits, check=_checker(problem, folder, work))
@@ -438,11 +437,14 @@ def _write_samples(problem: dict, folder: Path, n: int, dest: Path) -> None:
     (dest / "manifest.json").write_text(json.dumps({"samples": drawn, "reference": reference}))
 
 
-def _same_fs(a: Path, b: Path) -> bool:
+def _link_or_copy(src: Path, dst: Path) -> None:
+    """A hard link when possible (cheap), else a copy. Comparing st_dev is not enough: two mounts
+    of the same filesystem (a sandboxed service's private /tmp and bind mounts) share st_dev but
+    refuse links between them (EXDEV)."""
     try:
-        return os.stat(a).st_dev == os.stat(b).st_dev
+        os.link(src, dst)
     except OSError:
-        return False
+        shutil.copy(src, dst)
 
 
 def verify(slugs: list[str]) -> bool:
