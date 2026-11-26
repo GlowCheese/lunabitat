@@ -30,8 +30,11 @@ ssh "${ssh_opts[@]}" "$PI" "cd \"\$HOME/$PI_REPO/web\" && url=\$(sed -n 's/^DATA
 mv "$tmp" "$BACKUP_DIR/db/lunabitat-$stamp.dump"
 
 # Pictures of submissions: a mirror (files deleted on the Pi go here too).
-rsync -a --delete -e "ssh ${ssh_opts[*]}" "$PI:$PI_REPO/data/" "$BACKUP_DIR/data/" 2>/dev/null \
-	|| echo "note: no data/ folder on the Pi yet" >&2
+if ssh "${ssh_opts[@]}" "$PI" "test -d \"\$HOME/$PI_REPO/data\""; then
+	rsync -a --delete -e "ssh ${ssh_opts[*]}" "$PI:$PI_REPO/data/" "$BACKUP_DIR/data/"
+else
+	echo "note: no data/ folder on the Pi yet" >&2
+fi
 
 # Keep the newest $KEEP dumps.
 ls -1t "$BACKUP_DIR"/db/lunabitat-*.dump | tail -n +"$((KEEP + 1))" | xargs -r rm -f
