@@ -58,7 +58,7 @@ A problem may be a chain of checkpoints: `problems/<slug>/checkpoints/NN-name/`,
 
 ## Libraries per problem
 
-A problem may allow extra libraries with `libraries: [opencv]` in its frontmatter. Each name is a dependency group in `pyproject.toml`; versions are pinned by `uv.lock`. Solutions (and the reference solution) run in an environment with numpy plus exactly those groups, built by uv under `.cache/envs/` and made read-only, so a library that is not allowed cannot be imported.
+A problem may allow extra libraries with `libraries: [opencv]` in its frontmatter. Each name is a dependency group in `pyproject.toml`; versions are pinned by `uv.lock`. Solutions (and the reference solution) run in an environment with numpy plus exactly those groups, synced by uv from the lock into `.cache/envs/` and made read-only, so a library that is not allowed cannot be imported. The `torch` group takes CUDA 13.2 wheels from PyTorch's own index (about 5.6 GB once installed); only a machine that judges `needs: [gpu]` problems ever builds it.
 
 ```sh
 uv lock                                 # after adding or changing a group in pyproject.toml

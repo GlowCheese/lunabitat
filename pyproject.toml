@@ -9,6 +9,19 @@ dependencies = ["numpy>=1.26"]
 # Solutions run with numpy plus exactly the groups their problem lists; uv.lock pins the versions.
 [dependency-groups]
 opencv = ["opencv-python-headless>=4.10"]
+# Tier-3 training problems (D-011), judged on the desktop's RTX 5060 Ti (Blackwell, sm_120):
+# CUDA 13.2 wheels (the driver's version) from PyTorch's own index. Machines without a GPU never build this environment.
+torch = ["torch>=2.9"]
 
 [tool.uv]
 package = false
+# Every judging machine runs Linux (Pi, desktop, laptop, CI); the CUDA wheels exist only there.
+environments = ["sys_platform == 'linux'"]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu132" }
+
+[[tool.uv.index]]
+name = "pytorch-cu132"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true

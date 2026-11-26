@@ -2,7 +2,7 @@
 id: W-005
 kind: work
 title: Prepare v2 (tiers 3–4)
-summary: v2 started; D-009 to D-013 accepted; worker, multi-step format and catalog done; next are the AI grader (D-012) and the first tier-3 problems.
+summary: v2 started; D-009 to D-013 accepted; worker, multi-step format and catalog done; first tier-3 problem written (linear-to-cnn); next are the AI grader (D-012) and more tier-3 problems.
 level: tech
 status: active
 links: [v2, D-009, D-010, D-011, D-012, D-013]
@@ -21,9 +21,9 @@ updated: 2026-11-26
    - Tier-3 `code` kind = today's judge with `libraries: [torch]`, `needs: [gpu]`, an absolute time budget instead of the reference factor, and a metric threshold set below the reference's worst of 3 seeds.
    - `predictions` = an uploaded .npy checked against hidden labels; it runs on any machine.
    - `judge.py envs` and `verify` skip problems whose `needs` this machine lacks, so the Pi never builds a torch environment and CI skips GPU problems. GPU problems are verified on the desktop (`LUNABITAT_WORKER_CAPS=gpu uv run judge/judge.py verify <slug>`).
-   - The torch dependency group needs `uv lock` with network: the owner runs it on the desktop, or a later session with network does.
+   - The `torch` group (cu132 wheels, the driver's CUDA 13.2) is locked; environments are built with `uv sync`, which knows PyTorch's index.
 3. D-012 AI grader: an OpenAI-compatible client, RouteAPI first, OpenRouter on error. Keys, base URL and spend cap go in `.env` placeholders. Rubric checks run in verify.
-4. First tier-3 problems with PyTorch (cu13 wheels for sm_120).
+4. Tier-3 problems: `linear-to-cnn` is the first (softmax regression in numpy, then a CNN on the GPU). More come from the coverage gaps of the `learning`, `cnn`, `dense` and `deploy` topics.
 
 **RouteAPI** (docs: https://www.routeapi.ai/docs/en/quick-start/):
 - OpenAI-compatible at `https://api.routeapi.ai/v1`, with a Bearer token.
@@ -33,7 +33,7 @@ updated: 2026-11-26
 - The token's quota and model limits are set in the RouteAPI console (owner). The app keeps its own monthly cap too.
 - `.env` placeholders: `ROUTEAPI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GRADER_MODEL`, `AI_MONTHLY_BUDGET_USD`.
 
-D-013 A (catalog, coverage, syllabus, composer and reviewer agents) is in place (M-007), so the first tier-3 problem follows `problems/AUTHORING.md`. The owner continues in Claude Code on the desktop.
+D-013 A (catalog, coverage, syllabus, composer and reviewer agents) is in place (M-007); new problems follow `problems/AUTHORING.md`. The owner continues in Claude Code on the desktop.
 
 **Traps**:
 - The 5060 Ti needs PyTorch built for Blackwell.

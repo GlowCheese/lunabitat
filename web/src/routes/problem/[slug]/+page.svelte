@@ -140,7 +140,7 @@
 						</div>
 					{/each}
 					<p class="muted hint">
-						Each .npz holds the arguments and <code>expected</code> (keys starting with <code>_</code> are the ground truth the
+						Each .npz holds the arguments and, for most problems, <code>expected</code> (keys starting with <code>_</code> are the ground truth the
 						checker uses):
 						<code>d = np.load(path); {st.entry}(**&#123;k: d[k][()] for k in d if k != "expected" and not k.startswith("_")&#125;)</code>
 					</p>
