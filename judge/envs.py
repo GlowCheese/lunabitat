@@ -63,23 +63,21 @@ def python_for(problem: dict) -> str:
     ready = ENVS / f"{key}.ready"
     if ready.is_file() and python.exists():
         return str(python)
-    build(env, reqs)
+    build(env, groups)
     ready.write_text(" ".join(groups or ["numpy"]) + "\n")
     return str(python)
 
 
-def install(env: Path, reqs_file: Path) -> None:
-    subprocess.run(["uv", "pip", "install", "--quiet", "--compile-bytecode", "--python", str(env / "bin" / "python"), "-r", str(reqs_file)], cwd=ROOT, check=True, capture_output=True, text=True)
-
-
-def build(env: Path, reqs: str) -> None:
+def build(env: Path, groups: list[str]) -> None:
+    """`uv sync` into `env` rather than `uv pip install` of the exported list: sync takes each
+    package from the index uv.lock names (torch from PyTorch's CUDA index, the rest from PyPI)."""
     remove(env)
     env.parent.mkdir(parents=True, exist_ok=True)
-    reqs_file = env.parent / f"{env.name}.requirements.txt"
-    reqs_file.write_text(reqs)
+    cmd = ["uv", "sync", "--frozen", "--quiet", "--compile-bytecode", "--no-default-groups", "--python", sys.executable]
+    for g in groups:
+        cmd += ["--group", g]
     try:
-        subprocess.run(["uv", "venv", "--quiet", "--python", sys.executable, str(env)], cwd=ROOT, check=True, capture_output=True, text=True)
-        install(env, reqs_file)
+        subprocess.run(cmd, cwd=ROOT, check=True, capture_output=True, text=True, env={**os.environ, "UV_PROJECT_ENVIRONMENT": str(env)})
     except subprocess.CalledProcessError as e:
         remove(env)
         raise EnvError(f"could not build the solution environment:\n{(e.stderr or '').strip()}") from e

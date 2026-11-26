@@ -1,13 +1,14 @@
 <script lang="ts">
+	import AttemptVerdict from '$lib/AttemptVerdict.svelte';
 	import Rating from '$lib/Rating.svelte';
+	import SampleTests from '$lib/SampleTests.svelte';
 	import Verdict from '$lib/Verdict.svelte';
-	import Visuals from '$lib/Visuals.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
-	const pct = (x: number) => `${Math.floor(x * 100)}%`;
 	const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+	let one = $derived(data.steps[0]);
 </script>
 
 <svelte:head>
@@ -25,42 +26,48 @@
 				{/each}
 			</p>
 		</header>
-		{#if data.intro}
-			<div class="statement">
-				<!-- Statements are files in this repository, so their HTML is trusted. -->
-				{@html data.intro}
-			</div>
+
+		{#if data.multi}
+			<ol class="steps">
+				{#each data.steps as st (st.index)}
+					<li>
+						<strong>Checkpoint {st.index + 1}: {st.title}</strong>
+						<span class="muted">
+							{#if st.kind === 'predictions'}an .npy file of predictions{:else if st.signature}<code>{st.signature}</code>{:else}Python, implement <code>{st.entry}</code>{/if}
+							{#if st.time_budget}· {st.time_budget} s per test{/if}
+							{#if st.needs.length}· judged on a machine with {st.needs.join(', ')}{/if}
+						</span>
+					</li>
+				{/each}
+			</ol>
+		{:else if one.time_budget || one.needs.length}
+			<p class="muted facts">
+				Python, implement {one.entry}
+				{#if one.time_budget}· {one.time_budget} s per test{/if}
+				{#if one.needs.length}· judged on a machine with {one.needs.join(', ')}{/if}
+			</p>
 		{/if}
 
-		{#each data.steps as st (st.index)}
-			<section class={['step', data.multi && 'multi', !st.open && 'locked']}>
-				{#if data.multi}
-					<h2 class="step-title">
-						<span class="status">{st.passed ? '✓' : st.open ? '→' : '🔒'}</span>
-						Checkpoint {st.index + 1}: {st.title}
-						{#if st.open}
-							<a class="submit" href="/problem/{data.problem.slug}/submit?c={st.index}">submit</a>
-						{/if}
-					</h2>
-				{/if}
-				{#if st.open}
-					{#if data.multi || st.time_budget || st.needs.length}
-					<p class="muted facts">
-						{st.kind === 'predictions' ? 'Answer with an .npy file of predictions' : `Python, implement ${st.entry}`}
-						{#if st.time_budget}· {st.time_budget} s per test{/if}
-						{#if st.needs.length}· judged on a machine with {st.needs.join(', ')}{/if}
-					</p>
-					{/if}
-					<div class="statement">
-						<!-- Statements are files in this repository, so their HTML is trusted. -->
-						{@html st.html}
-					</div>
-					{@render samples(st)}
+		<div class="statement">
+			<!-- Statements are files in this repository, so their HTML is trusted. -->
+			{@html data.html}
+		</div>
+
+		{#if data.multi}
+			<div class="start">
+				{#if data.open}
+					<a class="button" href="/problem/{data.problem.slug}/attempt/{data.open.id}">Continue your attempt</a>
+					<span class="muted">checkpoint {data.open.current + 1} of {data.open.checkpoints}</span>
 				{:else}
-					<p class="muted">Pass checkpoint {st.index} to see this one.</p>
+					<form method="POST" action="/problem/{data.problem.slug}/attempt?/start">
+						<button>Start an attempt</button>
+					</form>
+					<span class="muted">The checkpoints open one by one, each once the one before is accepted.</span>
 				{/if}
-			</section>
-		{/each}
+			</div>
+		{:else}
+			<SampleTests samples={data.samples} base="/problem/{data.problem.slug}/sample" entry={one.entry} />
+		{/if}
 	</article>
 
 	<aside>
@@ -72,22 +79,30 @@
 		</section>
 
 		<section class="panel">
-			<h3>Recent submissions</h3>
+			<h3>{data.multi ? 'Recent attempts' : 'Recent submissions'}</h3>
 			{#if data.recent.length}
 				<table>
 					<tbody>
-						{#each data.recent as s (s.id)}
+						{#each data.recent as e (e.kind + (e.kind === 'attempt' ? e.attempt.id : e.submission.id))}
 							<tr>
-								<td><a href="/submission/{s.id}">#{s.id}</a></td>
-								<td class="muted">{when(s.created)}</td>
-								<td><Verdict verdict={s.verdict} failedTest={s.failed_test} score={s.score} /></td>
+								{#if e.kind === 'attempt'}
+									<td><a href="/problem/{data.problem.slug}/attempt/{e.attempt.id}">attempt {e.attempt.id}</a></td>
+									<td class="muted">{when(e.at)}</td>
+									<td><AttemptVerdict attempt={e.attempt} /></td>
+								{:else}
+									<td><a href="/submission/{e.submission.id}">#{e.submission.id}</a></td>
+									<td class="muted">{when(e.at)}</td>
+									<td><Verdict verdict={e.submission.verdict} failedTest={e.submission.failed_test} score={e.submission.score} /></td>
+								{/if}
 							</tr>
 						{/each}
 					</tbody>
 				</table>
 				<a class="more" href="/problem/{data.problem.slug}/submissions">All my submissions →</a>
-			{:else}
+			{:else if !data.multi}
 				<p class="muted">None yet. <a href="/problem/{data.problem.slug}/submit">Submit a solution</a></p>
+			{:else}
+				<p class="muted">None yet.</p>
 			{/if}
 		</section>
 
@@ -103,54 +118,6 @@
 		{/if}
 	</aside>
 </div>
-
-{#snippet samples(st: (typeof data.steps)[number])}
-	{@const base = `/problem/${data.problem.slug}/sample`}
-	{@const q = data.multi ? `?c=${st.index}` : ''}
-	<section class="samples">
-		{#await data.samples}
-			<h3>Samples</h3>
-			<p class="muted">Drawing the sample tests…</p>
-		{:then all}
-			{@const found = all[st.index]}
-			{#if found}
-				{#if found.reference}
-					<p class="scored">
-						Scored: each test passes when at least {pct(found.reference.need)} of its items are right. The reference
-						solution scores {pct(found.reference.score)} ({found.reference.correct}/{found.reference.total}) over all tests.
-					</p>
-				{/if}
-				{#if found.inputs}
-					<p>
-						<a href="{base}/{found.inputs}{q}" download>Download the test inputs (.npz)</a>: compute your predictions,
-						then submit them with <code>np.save("predictions.npy", predictions)</code>.
-					</p>
-				{/if}
-				{#if found.samples.length}
-					<h3>Samples</h3>
-					{#each found.samples as sample (sample.test)}
-						<div class="sample">
-							<h4>
-								Test {sample.test + 1}
-								{#if sample.npz}
-									<a class="download" href="{base}/{sample.npz}{q}" download>download .npz</a>
-								{/if}
-							</h4>
-							<Visuals rows={sample.rows} base={base} query={q} />
-						</div>
-					{/each}
-					<p class="muted hint">
-						Each .npz holds the arguments and <code>expected</code> (keys starting with <code>_</code> are the ground truth the
-						checker uses):
-						<code>d = np.load(path); {st.entry}(**&#123;k: d[k][()] for k in d if k != "expected" and not k.startswith("_")&#125;)</code>
-					</p>
-				{/if}
-			{:else}
-				<p class="muted">The samples could not be drawn.</p>
-			{/if}
-		{/await}
-	</section>
-{/snippet}
 
 <style>
 	.layout {
@@ -182,55 +149,41 @@
 			margin: 1.4rem 0 0.4rem;
 		}
 	}
-	.samples {
-		margin-top: 1.5rem;
-		border-top: 1px solid var(--border);
-		padding-top: 0.5rem;
-	}
-	.step.multi {
-		border-top: 1px solid var(--border);
-		margin-top: 1.25rem;
-		padding-top: 0.25rem;
-	}
-	.step.locked {
-		opacity: 0.7;
-	}
-	.step-title {
-		font-size: 1.15rem;
-	}
-	.step-title .submit {
-		font-size: 0.8em;
-		font-weight: normal;
-		margin-left: 0.5rem;
-	}
 	.facts {
 		font-size: 0.9em;
 		margin-top: 0;
 	}
-	.samples h3 {
-		font-size: 1.1rem;
-		margin: 0.6rem 0;
+	.steps {
+		margin: 0 0 1rem;
+		padding-left: 0;
+		list-style: none;
+		display: grid;
+		gap: 0.35rem;
+		font-size: 0.92em;
 	}
-	.sample {
-		margin-bottom: 1.25rem;
+	.steps li {
+		display: grid;
+		gap: 0.1rem;
 	}
-	.sample h4 {
-		font-size: 0.95rem;
+	.start {
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+		flex-wrap: wrap;
+		margin-top: 1.5rem;
+		border-top: 1px solid var(--border);
+		padding-top: 1rem;
 	}
-	.download {
-		font-weight: normal;
-		font-size: 0.85em;
-		margin-left: 0.5rem;
+	.start form {
+		margin: 0;
 	}
-	.scored {
-		background: #f6f8fa;
-		border: 1px solid var(--border);
-		border-radius: 4px;
-		padding: 0.5rem 0.75rem;
+	.start button,
+	.button {
+		font-weight: 600;
+		padding: 0.5rem 1.5rem;
+	}
+	.start .muted {
 		font-size: 0.9em;
-	}
-	.hint {
-		font-size: 0.85em;
 	}
 	aside {
 		display: grid;

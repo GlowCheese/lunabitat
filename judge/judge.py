@@ -26,7 +26,9 @@ A problem lives in problems/<slug>/:
                  problem.md frontmatter `samples: N` (default 2) or `samples: [0, 3]` picks the
                  visible sample tests: shown on the statement, drawn after a submission;
                  `tables: [name]` and `label_maps: [name]` tell the default drawing which arrays
-                 are rows of numbers and which are label maps ("expected" names the output)
+                 are rows of numbers and which are label maps ("expected" names the output);
+                 `sample_expected: false` leaves the reference's output out of the sample's .npz,
+                 for a problem whose output is itself a solution (trained weights)
                  problem.md frontmatter `libraries: [opencv]` lists the extra libraries allowed
                  (dependency groups in pyproject.toml); solutions run in an environment with
                  exactly numpy plus those (judge/envs.py, D-006)
@@ -35,11 +37,15 @@ A problem lives in problems/<slug>/:
     wrong/       optional: solutions that must fail; the filename starts with the verdict they
                  must get, e.g. tle_naive.py, wa_off_by_one.py, rte_shape.py
 
-A multi-step problem (D-011) keeps only its introduction in problem.md and has one folder per
-checkpoint, problems/<slug>/checkpoints/NN-name/, holding checkpoint.md (frontmatter that
-overrides the problem's, e.g. `title`, `kind`, `needs`, `time_budget`, plus that step's statement)
-and the files above (gen.py, ref.py, check.py, visual.py, wrong/). The web shows a checkpoint once
-the previous one is AC. `--checkpoint N` (from 0) picks one; a one-step problem is checkpoint 0.
+A multi-step problem (D-011) keeps only its overview in problem.md (context, goal, what each
+checkpoint asks for, but not what changes at a later one) and has one folder per checkpoint,
+problems/<slug>/checkpoints/NN-name/, holding checkpoint.md (frontmatter that overrides the
+problem's, e.g. `title`, `kind`, `needs`, `time_budget`, plus that step's brief) and the files
+above (gen.py, ref.py, check.py, visual.py, wrong/), and optionally after.md: pages shown once the
+checkpoint is AC (what the result means, a lead-in to the next one). The web walks an attempt
+through these pages (D-014): the brief, a submit page, the result, the after pages; a line
+`<!-- page -->` in checkpoint.md or after.md starts a new page, and the samples show on the first
+brief page. `--checkpoint N` (from 0) picks one; a one-step problem is checkpoint 0.
     kind: code          the default: a solve() function, judged as above
     kind: predictions   gen.py makes one test (the test set); the statement offers its inputs as
                         inputs.npz and the submission is an .npy of outputs, checked by check.py;
@@ -78,6 +84,7 @@ SYLLABUS = PROBLEMS / "SYLLABUS.md"
 KINDS = ("code", "predictions")  # how a checkpoint is submitted (D-011); more come with problems that need them
 DEFAULTS = {"tl_factor": 5.0, "tl_min": 0.5, "mem_mb": 1024, "tolerance": 1e-6, "entry": "solve", "samples": 2, "needs": []}
 STARTUP_GRACE = 10.0  # seconds allowed for interpreter + numpy import + loading the solution
+GPU_STARTUP_GRACE = 30.0  # the same with torch and its CUDA libraries, read from a cold disk after a boot
 REF_TIMING_RUNS = 3  # the reference runs this many times; each test keeps its fastest time
 
 
@@ -156,7 +163,7 @@ def list_problems() -> list[dict]:
                 p["checkpoints"] = [
                     {"index": i, "title": c.get("title", f"Checkpoint {i + 1}"), "kind": c["kind"], "needs": c["needs"],
                      "statement": c["checkpoint_statement"], "time_budget": c.get("time_budget"), "entry": c["entry"],
-                     "libraries": c["libraries"]}
+                     "libraries": c["libraries"], "after": _read_if(dirs[i] / "after.md")}
                     for i, c in enumerate(steps)
                 ]
                 p["needs"] = sorted({n for c in steps for n in c["needs"]})
@@ -170,6 +177,10 @@ def list_problems() -> list[dict]:
                 p.pop(k, None)
             out.append(p)
     return out
+
+
+def _read_if(path: Path) -> str | None:
+    return path.read_text(encoding="utf8") if path.is_file() else None
 
 
 def machine_caps() -> set[str]:
@@ -234,16 +245,9 @@ def _prepare(problem: dict) -> tuple[Path, int, list[float]]:
         meta = json.loads(meta_file.read_text())
         return folder, meta["n"], meta["times"]
 
-    shutil.rmtree(CACHE / problem["key"], ignore_errors=True)
+    _clear_versions(problem["key"], folder.name, inputs=False)
     folder.mkdir(parents=True)
-    tests = _import(problem["dir"] / "gen.py", f"gen_{problem['key']}").tests()
-    if problem["kind"] == "predictions" and len(tests) != 1:
-        raise RuntimeError(f"{problem['key']}: a predictions checkpoint has exactly one test (the test set), not {len(tests)}")
-    for i, args in enumerate(tests):
-        np.savez(folder / f"{i}.npz", **{k: np.asarray(v) for k, v in args.items() if not k.startswith("_")})
-        hidden = {k: np.asarray(v) for k, v in args.items() if k.startswith("_")}
-        if hidden:
-            np.savez(folder / f"{i}.hidden.npz", **hidden)
+    tests = _write_tests(problem, folder)
 
     res = _run(problem["dir"] / "ref.py", problem, folder, len(tests), "expected", limits=None)
     if res["verdict"] != "AC":
@@ -270,6 +274,47 @@ def _prepare(problem: dict) -> tuple[Path, int, list[float]]:
     return folder, len(tests), times
 
 
+def _clear_versions(key: str, keep: str, inputs: bool) -> None:
+    """Drop older versions of a checkpoint's cache, of one kind only: a process that cannot run the
+    checkpoint (inputs-*) and one that can (with the reference's outputs) may share the cache on a
+    dev machine, and must not delete each other's folder while it is being read."""
+    base = CACHE / key
+    for d in base.iterdir() if base.is_dir() else []:
+        if d.is_dir() and d.name != keep and d.name.startswith("inputs-") == inputs:
+            shutil.rmtree(d, ignore_errors=True)
+
+
+def _write_tests(problem: dict, folder: Path) -> list[dict]:
+    import numpy as np
+
+    tests = _import(problem["dir"] / "gen.py", f"gen_{problem['key']}").tests()
+    if problem["kind"] == "predictions" and len(tests) != 1:
+        raise RuntimeError(f"{problem['key']}: a predictions checkpoint has exactly one test (the test set), not {len(tests)}")
+    for i, args in enumerate(tests):
+        np.savez(folder / f"{i}.npz", **{k: np.asarray(v) for k, v in args.items() if not k.startswith("_")})
+        hidden = {k: np.asarray(v) for k, v in args.items() if k.startswith("_")}
+        if hidden:
+            np.savez(folder / f"{i}.hidden.npz", **hidden)
+    return tests
+
+
+def prepare_inputs(problem: dict) -> tuple[Path, int]:
+    """Only the tests, without the reference's outputs: what a machine that cannot run a checkpoint
+    (a GPU one on the Pi) still needs to show and offer its samples. gen.py runs in the judge's
+    own Python, so it never needs the checkpoint's libraries."""
+    h = hashlib.sha256(b"inputs only")
+    for f in (problem["dir"] / "gen.py", problem["dir"] / "checkpoint.md", PROBLEMS / problem["slug"] / "problem.md"):
+        if f.is_file():
+            h.update(f.read_bytes())
+    folder = CACHE / problem["key"] / f"inputs-{h.hexdigest()[:16]}"
+    with _locked(problem["key"]):
+        if not (folder / "inputs.json").is_file():
+            _clear_versions(problem["key"], folder.name, inputs=True)
+            folder.mkdir(parents=True)
+            (folder / "inputs.json").write_text(json.dumps({"n": len(_write_tests(problem, folder))}))
+    return folder, json.loads((folder / "inputs.json").read_text())["n"]
+
+
 def sample_indices(problem: dict, n: int) -> list[int]:
     if problem["kind"] == "predictions":
         return []  # its one test is the hidden test set
@@ -294,7 +339,11 @@ def _run(solution: Path, problem: dict, folder: Path, n: int, suffix: str, limit
     `check(i)` is called as soon as test i finishes and returns an error message for a wrong
     answer, so a wrong answer on test 2 is reported without running the remaining tests.
     """
-    cmd = [problem["python"], "-I", str(RUNNER), str(solution), str(problem["entry"]), str(folder), str(n), suffix, str(int(problem["mem_mb"]))]
+    # The runner's address-space cap is a safety net only; CUDA reserves far more virtual memory
+    # than it uses, so a GPU checkpoint runs without it (peak resident memory is still judged)
+    as_cap = 0 if "gpu" in problem["needs"] else int(problem["mem_mb"])
+    grace = GPU_STARTUP_GRACE if "gpu" in problem["needs"] else STARTUP_GRACE
+    cmd = [problem["python"], "-I", str(RUNNER), str(solution), str(problem["entry"]), str(folder), str(n), suffix, str(as_cap)]
     # One thread for BLAS/OpenMP: fair timing on any machine, and no per-thread memory overhead.
     env = {**os.environ, **{k: "1" for k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS")}}
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=tempfile.gettempdir(), env=env)
@@ -304,7 +353,7 @@ def _run(solution: Path, problem: dict, folder: Path, n: int, suffix: str, limit
     results: list[dict] = []
     first_wa: tuple[int, str] | None = None
     current = None  # (test index, wall clock deadline)
-    deadline = time.monotonic() + STARTUP_GRACE
+    deadline = time.monotonic() + grace
     buf = ""
 
     def finish(verdict: str, **extra) -> dict:
@@ -340,7 +389,7 @@ def _run(solution: Path, problem: dict, folder: Path, n: int, suffix: str, limit
             deadline = time.monotonic() + (limits[i] * 1.5 + 1.0 if limits else 3600)
         elif msg["status"] == "done":
             current = None
-            deadline = time.monotonic() + STARTUP_GRACE
+            deadline = time.monotonic() + grace
             if limits and msg.get("mem", 0) > float(problem["mem_mb"]):
                 results.append({"test": i, "verdict": "MLE", "time": msg["time"], "mem": msg["mem"]})
                 return finish("MLE", failed_test=i, detail=f"peak memory {msg['mem']:.0f} MB, limit {problem['mem_mb']} MB")
@@ -515,7 +564,8 @@ def _draw_samples(problem: dict, folder: Path, n: int, dest: Path, prefix: str, 
             if not out.is_file():
                 continue  # the run stopped before this test
             got = np.load(out, allow_pickle=False)
-        expected = np.load(folder / f"{i}.expected.npy", allow_pickle=False)
+        exp_file = folder / f"{i}.expected.npy"  # absent where the reference cannot run (prepare_inputs)
+        expected = np.load(exp_file, allow_pickle=False) if exp_file.is_file() else None
         rows = visual.render(problem, _load_args(folder, i), expected, got)
         drawn.append({"test": i, "rows": visual.write(rows, dest, f"{prefix}{i}")})
     return drawn
@@ -523,9 +573,14 @@ def _draw_samples(problem: dict, folder: Path, n: int, dest: Path, prefix: str, 
 
 def samples(slug: str, checkpoint: int = 0) -> dict:
     """Draw the sample tests once per version of the problem; also save each as a .npz to download.
-    A predictions checkpoint has no samples but `inputs.npz`: the test set without its answers."""
-    problem = load_problem(slug, with_env=True, checkpoint=checkpoint)
-    folder, n, _ = prepare(problem)
+    A predictions checkpoint has no samples but `inputs.npz`: the test set without its answers.
+    On a machine that lacks what the checkpoint needs, the samples come without the reference's output."""
+    problem = load_problem(slug, checkpoint=checkpoint)
+    if runnable_here(problem):
+        problem["python"] = envs.python_for(problem)
+        folder, n, _ = prepare(problem)
+    else:
+        folder, n = prepare_inputs(problem)
     h = hashlib.sha256(Path(visual.__file__).read_bytes() + Path(__file__).read_bytes())
     if (problem["dir"] / "visual.py").is_file():
         h.update((problem["dir"] / "visual.py").read_bytes())
@@ -546,10 +601,13 @@ def _write_samples(problem: dict, folder: Path, n: int, dest: Path) -> None:
     drawn = _draw_samples(problem, folder, n, dest, prefix="s", out_dir=None)
     for entry in drawn:
         i = entry["test"]
-        args = _load_args(folder, i)  # a sample's ground truth ("_" keys) is visible too
-        np.savez(dest / f"sample{i}.npz", **{k: np.asarray(v) for k, v in args.items()}, expected=np.load(folder / f"{i}.expected.npy"))
+        args = {k: np.asarray(v) for k, v in _load_args(folder, i).items()}  # a sample's ground truth ("_" keys) is visible too
+        if (folder / f"{i}.expected.npy").is_file() and str(problem.get("sample_expected", True)).lower() != "false":
+            args["expected"] = np.load(folder / f"{i}.expected.npy")
+        np.savez(dest / f"sample{i}.npz", **args)
         entry["npz"] = f"sample{i}.npz"
-    manifest = {"samples": drawn, "reference": json.loads((folder / "ref.json").read_text()).get("reference")}
+    ref = folder / "ref.json"
+    manifest = {"samples": drawn, "reference": json.loads(ref.read_text()).get("reference") if ref.is_file() else None}
     if problem["kind"] == "predictions":
         np.savez(dest / "inputs.npz", **{k: v for k, v in _load_args(folder, 0).items() if not k.startswith("_")})
         manifest["inputs"] = "inputs.npz"

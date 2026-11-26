@@ -2,14 +2,14 @@ import { error } from '@sveltejs/kit';
 import { sendFile } from '$lib/server/files';
 import { requireUser } from '$lib/server/guard';
 import { checkpointCount, getProblem, getSamples } from '$lib/server/problems';
-import { passedCheckpoints, reachedCheckpoint } from '$lib/server/submissions';
+import { furthestCheckpoint } from '$lib/server/attempts';
 import type { RequestHandler } from './$types';
 
 const NAME = /^(s\d+-\d+-\d+\.png|sample(\d+)\.npz|inputs\.npz)$/;
 
 /**
  * Pictures of a problem's sample tests and their .npz downloads (F-007); `?c=` picks the
- * checkpoint (D-011), whose files are served only once the user has reached it.
+ * checkpoint (D-011), whose files are served only once an attempt of the user's has reached it (D-014).
  */
 export const GET: RequestHandler = async ({ params, locals, url }) => {
 	const user = requireUser(locals);
@@ -17,7 +17,7 @@ export const GET: RequestHandler = async ({ params, locals, url }) => {
 	const problem = await getProblem(params.slug);
 	const k = Number(url.searchParams.get('c') ?? 0);
 	if (!match || !problem || !Number.isInteger(k) || k < 0 || k >= checkpointCount(problem)) error(404, 'Not found');
-	if (k > reachedCheckpoint(await passedCheckpoints(user.id, problem.slug), checkpointCount(problem))) error(404, 'Not found');
+	if (k > 0 && k > (await furthestCheckpoint(user.id, problem.slug))) error(404, 'Not found');
 	const { dir } = await getSamples(params.slug, k);
 	const step = problem.checkpoints?.length ? `-c${k + 1}` : '';
 	const download =

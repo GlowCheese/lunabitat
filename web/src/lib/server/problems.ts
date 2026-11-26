@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import type { Problem, ProblemSummary, Samples } from '$lib/types';
+import type { Checkpoint, Problem, ProblemSummary, Samples } from '$lib/types';
 import { JUDGE, PYTHON, ROOT } from './paths';
 
 const run = promisify(execFile);
@@ -26,7 +26,7 @@ const samplesCache = new Map<string, { at: number; value: Promise<Samples & { di
 /** Checkpoint `k` of a problem, or the problem itself (as checkpoint 0) when it has none. */
 export function checkpointOf(p: Problem, k: number) {
 	if (!p.checkpoints?.length) {
-		return k === 0 ? { index: 0, title: p.title, kind: 'code' as const, needs: p.needs, statement: p.statement, time_budget: null, entry: p.entry, libraries: p.libraries } : undefined;
+		return k === 0 ? { index: 0, title: p.title, kind: 'code' as const, needs: p.needs, statement: p.statement, time_budget: null, entry: p.entry, libraries: p.libraries, after: null } : undefined;
 	}
 	return p.checkpoints[k];
 }
@@ -55,7 +55,17 @@ export function getSamples(slug: string, checkpoint = 0): Promise<Samples & { di
 }
 
 export function summary({ statement: _, checkpoints, ...rest }: Problem): ProblemSummary {
-	return { ...rest, checkpoints: checkpoints?.map(({ statement: _s, ...c }) => c) };
+	return { ...rest, checkpoints: checkpoints?.map(({ statement: _s, after: _a, ...c }) => c) };
+}
+
+/** The `def solve(...) -> ...` line of a statement, if it has one. */
+export function signatureOf(c: Pick<Checkpoint, 'entry' | 'statement'>): string | null {
+	return new RegExp(`def ${c.entry}\\([^\\n]*`).exec(c.statement)?.[0].replace(/:\s*$/, '') ?? null;
+}
+
+/** What a checkpoint asks for, for the overview of a multi-step problem (D-014). */
+export function deliverable(c: Checkpoint) {
+	return { index: c.index, title: c.title, kind: c.kind, entry: c.entry, signature: signatureOf(c), time_budget: c.time_budget, needs: c.needs, libraries: c.libraries };
 }
 
 export type Filters = { q: string; tag: string; min: number | null; max: number | null; status: string };
@@ -107,6 +117,6 @@ export function similarTo(p: Problem, all: Problem[], n = 5): ProblemSummary[] {
 /** A ready-to-edit solution file built from the signature in the statement. */
 export function starterCode(p: Problem, checkpoint = 0): string {
 	const c = checkpointOf(p, checkpoint) ?? checkpointOf(p, 0)!;
-	const sig = new RegExp(`def ${c.entry}\\([^\\n]*`).exec(c.statement)?.[0] ?? `def ${c.entry}(*args)`;
-	return `import numpy as np\n\n\n${sig.replace(/:\s*$/, '')}:\n    ...\n`;
+	const sig = signatureOf(c) ?? `def ${c.entry}(*args)`;
+	return `import numpy as np\n\n\n${sig}:\n    ...\n`;
 }

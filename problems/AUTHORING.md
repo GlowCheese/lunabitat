@@ -20,6 +20,7 @@ House style, from the existing bank:
 - **wrong/**: one file per classic mistake, named by the verdict it must get (`wa_flipped_kernel.py`, `tle_python_loops.py`). Each must fail on its own mistake, not by accident.
 - **Tier 2**: synthetic photos with the nuisances real images have (uneven light, noise, distractors), judged by accuracy over a batch; a `visual.py` when a picture explains a failure.
 - **Tier 3** (D-011): checkpoints, `needs: [gpu]`, `time_budget`, and a metric threshold below the reference's worst of 3 seeds; GPU problems are verified on the desktop.
+- **Multi-step texts** (D-014): `problem.md` is an overview (context, goal, what each checkpoint asks for) that gives away nothing a later checkpoint reveals, checkpoint titles included, since the overview lists them. Each `checkpoint.md` is the brief its pages open with (the samples show on its first page); `after.md` is what the solver reads once the checkpoint is AC: what the result means, and the lead-in to the next one. Split long pages with a `<!-- page -->` line.
 
 ## 3. Review (reviewer agent)
 
@@ -33,4 +34,4 @@ A fresh agent, Agent tool with `model: "opus"`, `effort: "high"`, given the slug
 
 ## 4. Land (orchestrator)
 
-Send the findings back to the composer (SendMessage) or fix small ones directly; review again after substantial changes. Then `uv run judge/judge.py verify` over the whole bank and commit the problems.
+Send the findings back to the composer (SendMessage) or fix small ones directly; review again after substantial changes. Then `uv run judge/judge.py verify` over the whole bank. Verify exercises the judge only, so also open the problem in the web: the dev server (`.claude/launch.json`, `web-dev`) against `lunabitat_dev` after `pnpm migrate`, with every checkpoint's page drawn and `ref.py` submitted to each through the page. Then commit the problems.
