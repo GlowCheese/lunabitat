@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web-dev",
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["LUNABITAT_WORKER_CAPS=gpu", "LUNABITAT_WORKER_DELAY=0", "pnpm", "--dir", "web", "dev", "--port", "5173", "--strictPort"],
+      "port": 5173
+    }
+  ]
+}
