@@ -374,10 +374,7 @@ def judge(slug: str, solution: Path, artifacts: Path | None = None) -> dict:
     with tempfile.TemporaryDirectory(prefix="luna-") as work:
         work = Path(work)
         for i in range(n):
-            if _same_fs(folder, work):
-                os.link(folder / f"{i}.npz", work / f"{i}.npz")
-            else:
-                shutil.copy(folder / f"{i}.npz", work)
+            _link_or_copy(folder / f"{i}.npz", work / f"{i}.npz")
         sol = work / "solution.py"
         shutil.copy(solution, sol)
         res = _run(sol, problem, work, n, "out", limits, check=_checker(problem, folder, work))
@@ -440,11 +437,14 @@ def _write_samples(problem: dict, folder: Path, n: int, dest: Path) -> None:
     (dest / "manifest.json").write_text(json.dumps({"samples": drawn, "reference": reference}))
 
 
-def _same_fs(a: Path, b: Path) -> bool:
+def _link_or_copy(src: Path, dst: Path) -> None:
+    """A hard link when possible (cheap), else a copy. Comparing st_dev is not enough: two mounts
+    of the same filesystem (a sandboxed service's private /tmp and bind mounts) share st_dev but
+    refuse links between them (EXDEV)."""
     try:
-        return os.stat(a).st_dev == os.stat(b).st_dev
+        os.link(src, dst)
     except OSError:
-        return False
+        shutil.copy(src, dst)
 
 
 def verify(slugs: list[str]) -> bool:
