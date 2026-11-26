@@ -34,7 +34,7 @@
 <div class="panel summary">
 	<h1>Submission #{s.id}</h1>
 	<p>
-		<a href="/problem/{s.slug}">{data.title}</a> ·
+		<a href="/problem/{s.slug}">{data.title}</a>{#if data.stepTitle}&nbsp;· {data.stepTitle}{/if} ·
 		<Verdict verdict={s.verdict} failedTest={s.failed_test} score={s.score} />
 		{#if s.max_time !== undefined}· {ms(s.max_time)}{/if}
 	</p>
@@ -90,8 +90,13 @@
 	{/each}
 {/if}
 
-<h2>Source</h2>
-<pre>{data.code}</pre>
+{#if data.uploadName !== null}
+	<h2>Answer</h2>
+	<p>Predictions file <code>{data.uploadName}</code>.</p>
+{:else}
+	<h2>Source</h2>
+	<pre>{data.code}</pre>
+{/if}
 
 <style>
 	h1 {

@@ -20,6 +20,8 @@ Environment=ADDRESS_HEADER=cf-connecting-ip
 # Graceful stop: adapter-node gives open connections this many seconds, then the app closes
 # the judge and the database pool (hooks.server.ts). systemd waits a bit longer before SIGKILL.
 Environment=SHUTDOWN_TIMEOUT=10
+# Predictions files (D-011) are up to 64 MB; adapter-node refuses bodies over 512 KB by default.
+Environment=BODY_SIZE_LIMIT=70M
 TimeoutStopSec=20
 ExecStart=@NODE@ --env-file=.env build
 Restart=on-failure

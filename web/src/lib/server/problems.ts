@@ -23,25 +23,39 @@ export async function getProblem(slug: string): Promise<Problem | undefined> {
 }
 
 const samplesCache = new Map<string, { at: number; value: Promise<Samples & { dir: string }> }>();
+/** Checkpoint `k` of a problem, or the problem itself (as checkpoint 0) when it has none. */
+export function checkpointOf(p: Problem, k: number) {
+	if (!p.checkpoints?.length) {
+		return k === 0 ? { index: 0, title: p.title, kind: 'code' as const, needs: p.needs, statement: p.statement, time_budget: null, entry: p.entry, libraries: p.libraries } : undefined;
+	}
+	return p.checkpoints[k];
+}
+
+export function checkpointCount(p: Problem): number {
+	return p.checkpoints?.length || 1;
+}
+
 const SAMPLES_TTL_MS = 10 * 60 * 1000;
 
 /**
  * The drawn sample tests of a problem and the reference score (F-007, F-009). The judge draws them
  * once per version of the problem and keeps them in its cache; `dir` is where the files are.
  */
-export function getSamples(slug: string): Promise<Samples & { dir: string }> {
-	const hit = samplesCache.get(slug);
+export function getSamples(slug: string, checkpoint = 0): Promise<Samples & { dir: string }> {
+	const key = `${slug}@${checkpoint}`;
+	const hit = samplesCache.get(key);
 	if (hit && Date.now() - hit.at < SAMPLES_TTL_MS) return hit.value;
-	const value = run(PYTHON, [JUDGE, 'samples', slug], { cwd: ROOT, maxBuffer: 16 * 1024 * 1024 }).then(
+	const args = [JUDGE, 'samples', slug, '--checkpoint', String(checkpoint)];
+	const value = run(PYTHON, args, { cwd: ROOT, maxBuffer: 16 * 1024 * 1024 }).then(
 		({ stdout }) => JSON.parse(stdout) as Samples & { dir: string }
 	);
-	value.catch(() => samplesCache.delete(slug)); // try again next time
-	samplesCache.set(slug, { at: Date.now(), value });
+	value.catch(() => samplesCache.delete(key)); // try again next time
+	samplesCache.set(key, { at: Date.now(), value });
 	return value;
 }
 
-export function summary({ statement: _, ...rest }: Problem): ProblemSummary {
-	return rest;
+export function summary({ statement: _, checkpoints, ...rest }: Problem): ProblemSummary {
+	return { ...rest, checkpoints: checkpoints?.map(({ statement: _s, ...c }) => c) };
 }
 
 export type Filters = { q: string; tag: string; min: number | null; max: number | null; status: string };
@@ -91,7 +105,8 @@ export function similarTo(p: Problem, all: Problem[], n = 5): ProblemSummary[] {
 }
 
 /** A ready-to-edit solution file built from the signature in the statement. */
-export function starterCode(p: Problem): string {
-	const sig = new RegExp(`def ${p.entry}\\([^\\n]*`).exec(p.statement)?.[0] ?? `def ${p.entry}(*args)`;
+export function starterCode(p: Problem, checkpoint = 0): string {
+	const c = checkpointOf(p, checkpoint) ?? checkpointOf(p, 0)!;
+	const sig = new RegExp(`def ${c.entry}\\([^\\n]*`).exec(c.statement)?.[0] ?? `def ${c.entry}(*args)`;
 	return `import numpy as np\n\n\n${sig.replace(/:\s*$/, '')}:\n    ...\n`;
 }

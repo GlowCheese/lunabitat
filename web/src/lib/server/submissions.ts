@@ -2,6 +2,7 @@ import path from 'node:path';
 import type { Score, Submission, TestResult, TestVisual, Verdict } from '$lib/types';
 import { db } from './db';
 import { DATA } from './paths';
+import { checkpointCount, listProblems } from './problems';
 
 type Row = {
 	id: number;
@@ -16,10 +17,11 @@ type Row = {
 	score: Score | null;
 	worker: string | null;
 	needs: string[];
+	checkpoint: number;
 	visuals?: TestVisual[] | null;
 };
 
-const COLUMNS = ['id', 'slug', 'created_at', 'verdict', 'n_tests', 'failed_test', 'max_time', 'detail', 'tests', 'score', 'worker', 'needs'];
+const COLUMNS = ['id', 'slug', 'created_at', 'verdict', 'n_tests', 'failed_test', 'max_time', 'detail', 'tests', 'score', 'worker', 'needs', 'checkpoint'];
 
 function toSubmission(r: Row): Submission {
 	return {
@@ -35,6 +37,7 @@ function toSubmission(r: Row): Submission {
 		score: r.score ?? undefined,
 		worker: r.worker ?? undefined,
 		needs: r.needs?.length ? r.needs : undefined,
+		checkpoint: r.checkpoint || undefined,
 		visuals: r.visuals ?? undefined
 	};
 }
@@ -50,18 +53,24 @@ export async function listSubmissions(userId: number, slug?: string, limit = 500
 }
 
 /** One of the user's submissions with its code; another user's submission counts as missing. */
-export async function getSubmission(id: number, userId: number): Promise<{ submission: Submission; code: string } | null> {
+export async function getSubmission(
+	id: number,
+	userId: number
+): Promise<{ submission: Submission; code: string; uploadName: string | null } | null> {
 	if (!Number.isInteger(id) || id <= 0) return null;
 	const sql = db();
-	const [row] = await sql<(Row & { code: string })[]>`
-		select ${sql([...COLUMNS, 'visuals', 'code'])} from submissions where id = ${id} and user_id = ${userId}`;
-	return row ? { submission: toSubmission(row), code: row.code } : null;
+	const [row] = await sql<(Row & { code: string; upload_name: string | null })[]>`
+		select ${sql([...COLUMNS, 'visuals', 'code', 'upload_name'])} from submissions where id = ${id} and user_id = ${userId}`;
+	return row ? { submission: toSubmission(row), code: row.code, uploadName: row.upload_name } : null;
 }
 
+/** Problems the user has solved: every checkpoint AC (D-011). */
 export async function solvedSlugs(userId: number): Promise<Set<string>> {
-	const rows = await db()<{ slug: string }[]>`
-		select distinct slug from submissions where user_id = ${userId} and verdict = 'AC'`;
-	return new Set(rows.map((r) => r.slug));
+	const rows = await db()<{ slug: string; passed: number }[]>`
+		select slug, count(distinct checkpoint)::int as passed from submissions
+		where user_id = ${userId} and verdict = 'AC' group by slug`;
+	const counts = new Map((await listProblems()).map((p) => [p.slug, checkpointCount(p)]));
+	return new Set(rows.filter((r) => r.passed >= (counts.get(r.slug) ?? 1)).map((r) => r.slug));
 }
 
 export async function attemptedSlugs(userId: number): Promise<Set<string>> {
@@ -69,12 +78,36 @@ export async function attemptedSlugs(userId: number): Promise<Set<string>> {
 	return new Set(rows.map((r) => r.slug));
 }
 
-/** Queue a submission; the machines are woken by the database (D-010, migration 003). */
-export async function createSubmission(userId: number, slug: string, code: string, needs: string[] = []): Promise<number> {
+/**
+ * Queue a submission; the machines are woken by the database (D-010, migration 003). It answers
+ * one checkpoint (D-011) with code, or with an uploaded predictions file (`code` is then empty).
+ */
+export async function createSubmission(
+	userId: number,
+	slug: string,
+	answer: { code: string; checkpoint?: number; needs?: string[]; upload?: { name: string; data: Buffer } }
+): Promise<number> {
+	const needs = answer.needs ?? [];
 	const [row] = await db()<{ id: number }[]>`
-		insert into submissions (user_id, slug, code, needs)
-		values (${userId}, ${slug}, ${code}, ${`{${needs.join(',')}}`}::text[]) returning id`;
+		insert into submissions (user_id, slug, code, checkpoint, needs, upload, upload_name)
+		values (${userId}, ${slug}, ${answer.code}, ${answer.checkpoint ?? 0}, ${`{${needs.join(',')}}`}::text[],
+			${answer.upload?.data ?? null}, ${answer.upload?.name ?? null})
+		returning id`;
 	return row.id;
+}
+
+/** The checkpoints of a problem the user has passed (D-011). */
+export async function passedCheckpoints(userId: number, slug: string): Promise<Set<number>> {
+	const rows = await db()<{ checkpoint: number }[]>`
+		select distinct checkpoint from submissions where user_id = ${userId} and slug = ${slug} and verdict = 'AC'`;
+	return new Set(rows.map((r) => r.checkpoint));
+}
+
+/** The first checkpoint not passed yet: checkpoints up to it can be seen and submitted. */
+export function reachedCheckpoint(passed: Set<number>, count: number): number {
+	let k = 0;
+	while (k < count - 1 && passed.has(k)) k += 1;
+	return k;
 }
 
 /** Where pictures of submissions judged before D-010 live; newer ones are in `submission_files`. */

@@ -24,7 +24,7 @@ const LEASE_S = 60;
 const HEARTBEAT_MS = 10_000;
 const SWEEP_MS = 30_000;
 const ERROR_PAUSE_MS = 5_000;
-const JUDGE_TIMEOUT_MS = 15 * 60 * 1000;
+const JUDGE_TIMEOUT_MS = 60 * 60 * 1000; // a first GPU submission on a machine also trains the reference
 /** Environment variables a submitted solution must not see. */
 const SECRET = /DATABASE|PASSWORD|SECRET|TOKEN|API_KEY|_KEY$|CF_ACCESS/i;
 
@@ -112,8 +112,17 @@ export function startWorker(/** @type {WorkerOptions} */ opts) {
 				for update skip locked
 				limit 1
 			)
-			returning id, slug, code`;
-		return job ? { id: Number(job.id), slug: String(job.slug), code: String(job.code), attempt } : null;
+			returning id, slug, code, checkpoint, upload`;
+		if (!job) return null;
+		return {
+			id: Number(job.id),
+			slug: String(job.slug),
+			code: String(job.code),
+			checkpoint: Number(job.checkpoint ?? 0),
+			/** @type {Buffer | null} a predictions file (D-011) instead of code */
+			upload: job.upload ?? null,
+			attempt
+		};
 	}
 
 	async function heartbeat() {
@@ -130,17 +139,17 @@ export function startWorker(/** @type {WorkerOptions} */ opts) {
 		await report();
 	}
 
-	async function judgeOne(/** @type {{ id: number, slug: string, code: string, attempt: string }} */ job) {
+	async function judgeOne(/** @type {{ id: number, slug: string, code: string, checkpoint: number, upload: Buffer | null, attempt: string }} */ job) {
 		current = { id: job.id, attempt: job.attempt, child: null, lost: false };
 		const beat = setInterval(() => heartbeat().catch((e) => log(`heartbeat failed: ${e}`)), HEARTBEAT_MS);
 		const dir = await mkdtemp(path.join(os.tmpdir(), 'luna-sub-'));
 		try {
 			await report();
-			log(`judging ${job.id} (${job.slug})`);
-			const file = path.join(dir, 'solution.py');
+			log(`judging ${job.id} (${job.slug}${job.checkpoint ? ` checkpoint ${job.checkpoint}` : ''})`);
+			const file = path.join(dir, job.upload ? 'predictions.npy' : 'solution.py');
 			const pictures = path.join(dir, 'pictures');
-			await writeFile(file, job.code);
-			const result = await runJudge(file, job.slug, pictures);
+			await writeFile(file, job.upload ?? job.code);
+			const result = await runJudge(file, job.slug, job.checkpoint, pictures);
 			if (stopping || current.lost) return;
 			/** @type {{ name: string, data: Buffer }[]} */
 			const files = [];
@@ -178,11 +187,12 @@ export function startWorker(/** @type {WorkerOptions} */ opts) {
 	}
 
 	/** @returns {Promise<Record<string, any>>} */
-	function runJudge(/** @type {string} */ file, /** @type {string} */ slug, /** @type {string} */ pictures) {
+	function runJudge(/** @type {string} */ file, /** @type {string} */ slug, /** @type {number} */ checkpoint, /** @type {string} */ pictures) {
 		return new Promise((resolve) => {
 			const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !SECRET.test(k)));
 			// detached: its own process group, so killing the group also kills the solution it runs.
-			const child = spawn(python, [judge, 'run', slug, file, '--artifacts', pictures], { cwd: root, detached: true, env });
+			const args = [judge, 'run', slug, file, '--checkpoint', String(checkpoint), '--artifacts', pictures];
+			const child = spawn(python, args, { cwd: root, detached: true, env });
 			if (current) current.child = child;
 			/** @type {Buffer[]} */ const out = [];
 			/** @type {Buffer[]} */ const err = [];

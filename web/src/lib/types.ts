@@ -1,3 +1,16 @@
+/** One step of a multi-step problem (D-011); it shows once the previous one is AC. */
+export type Checkpoint = {
+	index: number;
+	title: string;
+	/** code: a solve() function; predictions: an uploaded .npy of outputs for the given inputs */
+	kind: 'code' | 'predictions';
+	needs: string[];
+	statement: string;
+	time_budget: number | null;
+	entry: string;
+	libraries: string[];
+};
+
 export type Problem = {
 	slug: string;
 	title: string;
@@ -10,9 +23,12 @@ export type Problem = {
 	needs: string[];
 	statement: string;
 	entry: string;
+	checkpoints?: Checkpoint[];
 };
 
-export type ProblemSummary = Omit<Problem, 'statement'>;
+export type ProblemSummary = Omit<Problem, 'statement' | 'checkpoints'> & {
+	checkpoints?: Omit<Checkpoint, 'statement'>[];
+};
 
 export type Verdict = 'QUEUED' | 'RUNNING' | 'AC' | 'WA' | 'TLE' | 'RTE' | 'MLE' | 'JUDGE_ERROR';
 
@@ -33,7 +49,8 @@ export type VisualRow = { label: string | null; panels: Panel[] };
 /** A drawn sample test; `npz` (statement samples only) is its arguments and expected output. */
 export type TestVisual = { test: number; rows: VisualRow[]; npz?: string };
 
-export type Samples = { samples: TestVisual[]; reference: Score | null };
+/** `inputs`: a predictions checkpoint's test set without answers, to download (D-011). */
+export type Samples = { samples: TestVisual[]; reference: Score | null; inputs?: string };
 
 export type Submission = {
 	id: number;
@@ -49,5 +66,6 @@ export type Submission = {
 	/** The machine that judged (or is judging) it (D-010). */
 	worker?: string;
 	needs?: string[];
+	checkpoint?: number;
 	visuals?: TestVisual[];
 };
