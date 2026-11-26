@@ -29,9 +29,9 @@ The shared brief is in the scratchpad (`batch/COMMON.md`), so it is gone after a
 
 **Steps**: composers in parallel; a reviewer per problem; fixes; a sequential verify on a quiet machine (the composers ran under load); the dev web check; commit; ask before the PR.
 
-**Reviewed and fixed** (verify passes): `fundamental-matrix`, `convex-hull`, `lucas-kanade`, `stereo-disparity`.
+**Reviewed and fixed** (verify passes): `fundamental-matrix`, `convex-hull`, `lucas-kanade`, `stereo-disparity`, `ncc-matching`, `canny-edges`.
 
-**Composed, waiting for review** (one reviewer at a time, two problems each): `ncc-matching` + `canny-edges` (running), then `conv-backward` + `undistort-points`.
+**Composed, waiting for review** (one reviewer at a time, two problems each): `conv-backward` + `undistort-points` (reviewer running).
 
 **Fable's weekly limit is nearly used up (98%, 2026-11-27).** The owner's rule: a composer cut off by the limit leaves its folder as it is; it resumes after the weekly reset. From now on:
 - no new Fable agent;
