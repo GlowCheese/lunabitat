@@ -52,6 +52,8 @@ if [ ! -f "$envfile" ]; then
 DATABASE_URL=postgres://lunabitat_worker:PASSWORD@PI_HOST:5432/lunabitat
 LUNABITAT_WORKER_NAME=$(hostname)
 LUNABITAT_WORKER_CAPS=$caps
+# Seconds before taking a submission: a machine without GPU lets the desktop go first (the Pi waits 5).
+LUNABITAT_WORKER_DELAY=$([ -n "$caps" ] && echo 0 || echo 2)
 LUNABITAT_WORKER_FOLLOW=1
 ENV
 	chmod 600 "$envfile"

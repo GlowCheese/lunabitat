@@ -116,7 +116,7 @@ sudo systemctl restart lunabitat
 
 ## Judging machines (D-010)
 
-The Pi judges by itself. The desktop and the laptop can judge too: each machine that is on takes waiting submissions from the Pi's database. The desktop takes them first, and the Pi only takes a submission after it has waited 5 seconds. A submission whose problem `needs: [gpu]` waits until a machine with a GPU is on. A machine only judges with the same commit as the Pi, and it updates itself when the Pi deploys.
+The Pi judges by itself. The desktop and the laptop can judge too: each machine that is on takes waiting submissions from the Pi's database. The desktop takes them first, a machine without a GPU after 2 seconds (`LUNABITAT_WORKER_DELAY`), and the Pi after 5 seconds. A submission whose problem `needs: [gpu]` waits until a machine with a GPU is on. A machine only judges with the same commit as the Pi, and it updates itself when the Pi deploys.
 
 **On the Pi, once per machine** (`<ip>` is the machine's address on the home network, e.g. from `hostname -I` on it):
 
