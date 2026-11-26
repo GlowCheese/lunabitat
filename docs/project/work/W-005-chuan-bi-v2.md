@@ -12,7 +12,7 @@ updated: 2026-11-26
 **Done**: v1 released, v2 active, F-005 deferred, F-007/8/9 shipped. D-009 A: backups and quiet logs (`deploy/backup/`, `deploy/pi-quiet-logs.sh`, M-004), merged in #12; the owner still runs the setup (sudo).
 
 **Next, in order**:
-1. D-010 worker (branch `claude/workers`): code, migration 003, deploy/worker, DEPLOY.md, M-005 written; SQL and the worker loop tested against a local PostgreSQL 16 with a shim driver (claims, fencing, requeue on stop, no secrets in the solution's env). Waiting: the owner tests on the desktop with `lunabitat_dev` (svelte-check and the systemd sandbox are untested here). Plan was:
+1. D-010 worker (branch `claude/workers`): code, migration 003, deploy/worker, DEPLOY.md, M-005 written; SQL and the worker loop tested against a local PostgreSQL 16 with a shim driver (claims, fencing, requeue on stop, no secrets in the solution's env). The owner tested it on the desktop against `lunabitat_dev` (2026-11-26): the worker judges inside the sandbox. Fixed along the way: hard links across mounts (EXDEV) and fetching from a private repo (deploy key). After merge: run create-role on `lunabitat` for each machine, point its `.env` at `lunabitat`, set FOLLOW=1, add its deploy key. Plan was:
    - Migration 003: `workers`, `submission_files`, claim columns, a `needs` column, a `settings` row with the deployed commit, and an insert trigger that NOTIFYs.
    - One worker core in `web/src/lib/server/jobs/core.js`, plain JS so `web/scripts/worker.js` runs it without a build. The web runs it in-process on the Pi with a delay.
    - Claim checks: commit matches the Pi's, caps cover `needs`, load is low unless gpu. Lease of 60 s, heartbeat every 10 s, fencing by an attempt id. On SIGTERM, release the claim.
