@@ -11,6 +11,8 @@ updated: 2026-11-26
 
 **Done**: v1 released, v2 active, F-005 deferred, F-007/8/9 shipped. D-009 A: backups and quiet logs (`deploy/backup/`, `deploy/pi-quiet-logs.sh`, M-004), merged in #12; the owner still runs the setup (sudo).
 
+**Waiting for the owner**: D-014 (a multi-step problem done as one attempt of pages). Branch `claude/first-tier3` (linear-to-cnn, the torch group, judge fixes) is tested by the owner on the desktop and held unmerged until D-014 is decided; under A, linear-to-cnn is rewritten in the new form before merging.
+
 **Next, in order**:
 1. D-010 worker: done (#15, #16). Desktop (gpu) and laptop (CPU, waits 2 s) judge production, the Pi waits 5 s; M-005 describes it.
 2. D-011 format (branch `claude/checkpoints`): judge and web done, M-006 written. Tested with a fixture problem (code, predictions, needs gpu, time budget) and with the worker through a local PostgreSQL. After merge, the owner re-runs `deploy/install-service.sh` on the Pi (BODY_SIZE_LIMIT for uploads). Next: the first tier-3 problem. Design:
