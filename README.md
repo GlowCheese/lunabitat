@@ -52,9 +52,9 @@ uv run judge/judge.py run box-iou my_solution.py
 
 A `check.py` that returns a third value `{"correct", "total", "need"}` makes the problem scored: every test runs and the result is correct/total; `verify` prints the scores of the reference and wrong solutions and refuses a reference below the pass mark.
 
-## Multi-step problems (D-011)
+## Multi-step problems (D-011, D-014)
 
-A problem may be a chain of checkpoints: `problems/<slug>/checkpoints/NN-name/`, each with a `checkpoint.md` and its own gen/ref/check files (format in the `judge/judge.py` docstring). The web shows a checkpoint once the previous one is AC. A `kind: predictions` checkpoint offers its test inputs as a download and takes an `.npy` of outputs. `needs: [gpu]` sends a checkpoint to a GPU machine, and `verify` and `envs` skip it on machines without one (`LUNABITAT_WORKER_CAPS=gpu uv run judge/judge.py verify <slug>` on the desktop). The Pi's service needs `BODY_SIZE_LIMIT=70M` for uploads (in `deploy/lunabitat.service.in`).
+A problem may be a chain of checkpoints: `problems/<slug>/checkpoints/NN-name/`, each with a `checkpoint.md` (its brief), an optional `after.md` (pages shown once it is AC) and its own gen/ref/check files (format in the `judge/judge.py` docstring). `problem.md` is then an overview. The web runs one attempt per problem at a time (D-014): a walk through the pages of each checkpoint (brief, submit, result, after) that opens the next checkpoint once the previous one is AC, and ends as AC, as the last verdict on the checkpoint where the user finished it, or as unfinished. A `kind: predictions` checkpoint offers its test inputs as a download and takes an `.npy` of outputs. `needs: [gpu]` sends a checkpoint to a GPU machine, and `verify` and `envs` skip it on machines without one (`LUNABITAT_WORKER_CAPS=gpu uv run judge/judge.py verify <slug>` on the desktop). The Pi's service needs `BODY_SIZE_LIMIT=70M` for uploads (in `deploy/lunabitat.service.in`).
 
 ## Libraries per problem
 

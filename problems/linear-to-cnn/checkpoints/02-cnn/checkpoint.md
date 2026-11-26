@@ -1,5 +1,5 @@
 ---
-title: The glyph moves
+title: A network in PyTorch
 kind: code
 libraries: [torch]
 needs: [gpu]
@@ -13,7 +13,18 @@ The same ten glyphs, drawn the same way. Three things change:
 - there is **clutter**: 4 to 8 stray strokes, each 3 to 8 pixels long, scattered over the picture and sometimes across the glyph;
 - there are only **250** training pictures, 25 of each class.
 
-Before you write anything new, try what you already have. Download the sample below (its `.npz` holds the test labels as `_test_labels`), train your checkpoint 1 classifier on it (`D` is now 2304), and measure its accuracy twice: on the training pictures and on the test pictures. Then draw the columns of `W` as pictures, the way the judge drew them for you. What did one weight mean when the glyph was always in the middle, and what can it mean now?
+## Try what you already have
+
+Before you write anything new, find out what these changes do to the classifier you have just passed with. Download this checkpoint's sample test: its `.npz` holds the 250 training pictures, 2000 test pictures and, as `_test_labels`, the labels of those. Train your checkpoint 1 solution on it as it is (`D` is now 2304), then:
+
+1. measure its accuracy twice, on the pictures it was trained on and on the test pictures;
+2. draw the columns of `W` as 48×48 pictures, the way the result page drew them for you.
+
+What did one weight mean when the glyph was always in the middle, and what can it mean now?
+
+<!-- page -->
+
+If you ran the experiment, you saw it: every training picture right, and about one test picture in ten, which is what guessing gets. The templates are noise with the ghosts of a few training glyphs in it. Each weight has learnt that its pixel was bright in some training picture of the class, and in a test picture the glyph is somewhere else.
 
 The glyph can be in hundreds of places, and you have 25 examples of each class. A model that must learn every glyph at every place separately will never see enough of them. You need a model that learns what a stroke, a corner or an arrowhead looks like **once** and finds it wherever it turns up, and then answers "which glyph?" without caring where.
 

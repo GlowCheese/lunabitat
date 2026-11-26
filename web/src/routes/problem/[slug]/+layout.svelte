@@ -5,16 +5,20 @@
 	let { data, children }: LayoutProps = $props();
 
 	let base = $derived(`/problem/${data.problem.slug}`);
+	// A multi-step problem is answered inside an attempt (D-014), not on a submit page.
 	let tabs = $derived([
 		{ href: base, label: 'Problem' },
-		{ href: `${base}/submit`, label: 'Submit' },
+		data.problem.checkpoints?.length ? { href: `${base}/attempt`, label: 'Attempt' } : { href: `${base}/submit`, label: 'Submit' },
 		{ href: `${base}/submissions`, label: 'My submissions' }
 	]);
+	let here = $derived((href: string) =>
+		href.endsWith('/attempt') ? page.url.pathname.startsWith(href) : page.url.pathname === href
+	);
 </script>
 
 <nav aria-label="Problem">
 	{#each tabs as tab (tab.href)}
-		<a href={tab.href} aria-current={page.url.pathname === tab.href ? 'page' : undefined}>{tab.label}</a>
+		<a href={tab.href} aria-current={here(tab.href) ? 'page' : undefined}>{tab.label}</a>
 	{/each}
 </nav>
 

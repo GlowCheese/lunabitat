@@ -54,4 +54,4 @@ loss = -np.log(p[0])    # 0.4076, if the true class is 0
 - The derivation hinges on one result: the gradient of a picture's loss with respect to its scores is `p − onehot(y)`. Derive it (write `log p[y]` as `z[y] − log Σⱼ exp(z[j])`), then carry it back to `W` and `b` with the chain rule.
 - `exp` overflows on large scores. Softmax does not change when you subtract the same number from all the scores of a picture; choose that number well.
 - All 3000 pictures in one step give a smooth but slow descent; small random batches give many cheap, noisy steps. If your accuracy stalls under the bar, print the loss every so often before changing anything else: the learning rate and the number of steps decide more than anything clever.
-- After a submission, the sample test shows every column of your `W` as a 20×20 picture. Look at them closely: this is all a linear classifier knows. You will want that picture in mind at the next checkpoint.
+- The result page draws the sample test for you: every column of your `W` as a 20×20 picture, and class by class the test pictures your weights got wrong. It is worth a look whenever a submission falls short.

@@ -2,15 +2,15 @@
 id: M-006
 kind: mechanism
 title: Đề nhiều checkpoint
-summary: Một đề có thể gồm nhiều checkpoint; đạt checkpoint trước thì checkpoint sau mới hiện, mỗi checkpoint có kiểu nộp và cách chấm riêng.
+summary: Một đề có thể gồm nhiều checkpoint, làm trong một lượt như bộ slide; đạt checkpoint trước thì checkpoint sau mới mở, mỗi checkpoint có kiểu nộp và cách chấm riêng.
 level: owner
 status: accepted
 area: problems
-links: [D-011, M-005]
+links: [D-011, D-014, M-005]
 updated: 2026-11-26
 ---
-- Trang đề hiện phần giới thiệu, rồi lần lượt từng checkpoint. Checkpoint chưa tới chỉ hiện tên; nộp AC thì checkpoint sau mở ra, kèm đề và dữ liệu mới.
-- Hai kiểu nộp đã có: **code** (hàm `solve`, chấm như mọi bài) và **file dự đoán** (tải input của tập test về, tự chạy ở đâu cũng được, nộp file `.npy`).
-- Checkpoint có thể có **ngân sách thời gian cố định** (ví dụ 120 giây để train) thay cho giới hạn theo lời giải mẫu, và có thể **cần GPU**: khi đó chỉ desktop chấm (M-005) và kiểm đề đó; trên Pi vẫn xem và tải được test mẫu.
-- Đề giải xong khi mọi checkpoint đều AC. Các bài một bước hiện có vẫn như cũ.
-- Các kiểu nộp khác (model, notebook, tương tác, bài viết chấm bằng AI) làm khi có đề cần đến.
+- Trang đề chỉ là tổng quan. "Start an attempt" mở một **lượt làm** (mỗi bài tối đa một lượt đang làm): chuỗi trang có nút trước/sau, thanh tiến trình.
+- Mỗi checkpoint có trang yêu cầu (kèm test mẫu), trang nộp, trang kết quả, rồi trang tổng kết khi đạt. Chưa AC thì không qua được; chỉ checkpoint đang làm nhận bài.
+- Checkpoint cuối AC thì lượt là AC; "Finish attempt" sớm cho verdict như "Wrong answer on checkpoint 2" hoặc "Unfinished · 1/2".
+- Kiểu nộp: **code** (hàm `solve`) hoặc **file dự đoán** (`.npy`). Checkpoint có thể có **ngân sách thời gian cố định** và **cần GPU**: khi đó chỉ desktop chấm (M-005); Pi vẫn cho xem và tải test mẫu.
+- Bài một bước vẫn nộp như cũ. Kiểu nộp khác làm khi có đề cần.

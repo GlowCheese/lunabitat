@@ -18,12 +18,14 @@ type Row = {
 	worker: string | null;
 	needs: string[];
 	checkpoint: number;
+	attempt_id: number | null;
 	visuals?: TestVisual[] | null;
 };
 
-const COLUMNS = ['id', 'slug', 'created_at', 'verdict', 'n_tests', 'failed_test', 'max_time', 'detail', 'tests', 'score', 'worker', 'needs', 'checkpoint'];
+export const COLUMNS = ['id', 'slug', 'created_at', 'verdict', 'n_tests', 'failed_test', 'max_time', 'detail', 'tests', 'score', 'worker', 'needs', 'checkpoint', 'attempt_id'];
+export type { Row as SubmissionRow };
 
-function toSubmission(r: Row): Submission {
+export function toSubmission(r: Row): Submission {
 	return {
 		id: r.id,
 		slug: r.slug,
@@ -38,19 +40,21 @@ function toSubmission(r: Row): Submission {
 		worker: r.worker ?? undefined,
 		needs: r.needs?.length ? r.needs : undefined,
 		checkpoint: r.checkpoint || undefined,
+		attempt_id: r.attempt_id ?? undefined,
 		visuals: r.visuals ?? undefined
 	};
 }
 
-/** A user's submissions, newest first. */
+/** A user's submissions outside attempts (one-step problems), newest first. */
 export async function listSubmissions(userId: number, slug?: string, limit = 500): Promise<Submission[]> {
 	const sql = db();
 	const rows = await sql<Row[]>`
 		select ${sql(COLUMNS)} from submissions
-		where user_id = ${userId} ${slug ? sql`and slug = ${slug}` : sql``}
+		where user_id = ${userId} and attempt_id is null ${slug ? sql`and slug = ${slug}` : sql``}
 		order by id desc limit ${limit}`;
 	return rows.map(toSubmission);
 }
+
 
 /** One of the user's submissions with its code; another user's submission counts as missing. */
 export async function getSubmission(
@@ -64,17 +68,23 @@ export async function getSubmission(
 	return row ? { submission: toSubmission(row), code: row.code, uploadName: row.upload_name } : null;
 }
 
-/** Problems the user has solved: every checkpoint AC (D-011). */
+/** Problems the user has solved: an AC submission, or for a multi-step problem an AC attempt (D-014). */
 export async function solvedSlugs(userId: number): Promise<Set<string>> {
-	const rows = await db()<{ slug: string; passed: number }[]>`
-		select slug, count(distinct checkpoint)::int as passed from submissions
-		where user_id = ${userId} and verdict = 'AC' group by slug`;
-	const counts = new Map((await listProblems()).map((p) => [p.slug, checkpointCount(p)]));
-	return new Set(rows.filter((r) => r.passed >= (counts.get(r.slug) ?? 1)).map((r) => r.slug));
+	const rows = await db()<{ slug: string }[]>`
+		select distinct slug from submissions where user_id = ${userId} and verdict = 'AC' and attempt_id is null`;
+	const multi = new Set((await listProblems()).filter((p) => checkpointCount(p) > 1).map((p) => p.slug));
+	const solved = new Set(rows.map((r) => r.slug).filter((s) => !multi.has(s)));
+	// An attempt counts once its last checkpoint is AC, even before the web settles it (attempts.ts).
+	const attempts = await db()<{ slug: string }[]>`
+		select distinct a.slug from attempts a where a.user_id = ${userId} and (a.verdict = 'AC' or
+			(select count(distinct s.checkpoint) from submissions s where s.attempt_id = a.id and s.verdict = 'AC') >= a.checkpoints)`;
+	for (const r of attempts) solved.add(r.slug);
+	return solved;
 }
 
 export async function attemptedSlugs(userId: number): Promise<Set<string>> {
-	const rows = await db()<{ slug: string }[]>`select distinct slug from submissions where user_id = ${userId}`;
+	const rows = await db()<{ slug: string }[]>`
+		select slug from submissions where user_id = ${userId} union select slug from attempts where user_id = ${userId}`;
 	return new Set(rows.map((r) => r.slug));
 }
 
@@ -85,29 +95,15 @@ export async function attemptedSlugs(userId: number): Promise<Set<string>> {
 export async function createSubmission(
 	userId: number,
 	slug: string,
-	answer: { code: string; checkpoint?: number; needs?: string[]; upload?: { name: string; data: Buffer } }
+	answer: { code: string; checkpoint?: number; attemptId?: number; needs?: string[]; upload?: { name: string; data: Buffer } }
 ): Promise<number> {
 	const needs = answer.needs ?? [];
 	const [row] = await db()<{ id: number }[]>`
-		insert into submissions (user_id, slug, code, checkpoint, needs, upload, upload_name)
-		values (${userId}, ${slug}, ${answer.code}, ${answer.checkpoint ?? 0}, ${`{${needs.join(',')}}`}::text[],
-			${answer.upload?.data ?? null}, ${answer.upload?.name ?? null})
+		insert into submissions (user_id, slug, code, checkpoint, attempt_id, needs, upload, upload_name)
+		values (${userId}, ${slug}, ${answer.code}, ${answer.checkpoint ?? 0}, ${answer.attemptId ?? null},
+			${`{${needs.join(',')}}`}::text[], ${answer.upload?.data ?? null}, ${answer.upload?.name ?? null})
 		returning id`;
 	return row.id;
-}
-
-/** The checkpoints of a problem the user has passed (D-011). */
-export async function passedCheckpoints(userId: number, slug: string): Promise<Set<number>> {
-	const rows = await db()<{ checkpoint: number }[]>`
-		select distinct checkpoint from submissions where user_id = ${userId} and slug = ${slug} and verdict = 'AC'`;
-	return new Set(rows.map((r) => r.checkpoint));
-}
-
-/** The first checkpoint not passed yet: checkpoints up to it can be seen and submitted. */
-export function reachedCheckpoint(passed: Set<number>, count: number): number {
-	let k = 0;
-	while (k < count - 1 && passed.has(k)) k += 1;
-	return k;
 }
 
 /** Where pictures of submissions judged before D-010 live; newer ones are in `submission_files`. */

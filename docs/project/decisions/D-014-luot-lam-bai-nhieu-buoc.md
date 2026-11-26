@@ -4,7 +4,7 @@ kind: decision
 title: Bài nhiều nấc làm trong một lượt, như một bộ slide
 summary: Đề chỉ còn tổng quan; mỗi lượt làm là một chuỗi trang (yêu cầu, chỗ nộp, kết quả, câu dẫn), qua nấc mới sang trang sau, nộp sớm thì lượt nhận verdict như "WA ở checkpoint 2".
 level: owner
-status: proposed
+status: accepted
 area: web
 links: [D-011, M-006, F-002]
 updated: 2026-11-26
@@ -19,3 +19,5 @@ updated: 2026-11-26
 - C. Gộp linear-to-cnn như hiện tại, làm A sau: có bài sớm hơn, nhưng phải chuyển dữ liệu.
 
 **Recommendation**: A, làm trước khi gộp linear-to-cnn. Production chưa có bài nộp nhiều nấc nào nên đổi cách lưu lúc này là rẻ nhất; linear-to-cnn viết lại theo dạng mới.
+
+**Owner chọn**: A (2026-11-26).

@@ -1,4 +1,4 @@
-/** One step of a multi-step problem (D-011); it shows once the previous one is AC. */
+/** One step of a multi-step problem (D-011), done inside an attempt (D-014). */
 export type Checkpoint = {
 	index: number;
 	title: string;
@@ -9,6 +9,8 @@ export type Checkpoint = {
 	time_budget: number | null;
 	entry: string;
 	libraries: string[];
+	/** Pages shown once the checkpoint is AC (after.md), split at `<!-- page -->` lines. */
+	after: string | null;
 };
 
 export type Problem = {
@@ -27,7 +29,7 @@ export type Problem = {
 };
 
 export type ProblemSummary = Omit<Problem, 'statement' | 'checkpoints'> & {
-	checkpoints?: Omit<Checkpoint, 'statement'>[];
+	checkpoints?: Omit<Checkpoint, 'statement' | 'after'>[];
 };
 
 export type Verdict = 'QUEUED' | 'RUNNING' | 'AC' | 'WA' | 'TLE' | 'RTE' | 'MLE' | 'JUDGE_ERROR';
@@ -67,5 +69,31 @@ export type Submission = {
 	worker?: string;
 	needs?: string[];
 	checkpoint?: number;
+	/** The attempt it belongs to, for a checkpoint of a multi-step problem (D-014). */
+	attempt_id?: number;
 	visuals?: TestVisual[];
 };
+
+/** How an attempt ended (D-014): AC, the last verdict on the checkpoint where it stopped, or UNFINISHED. */
+export type AttemptVerdict = Exclude<Verdict, 'QUEUED' | 'RUNNING'> | 'UNFINISHED';
+
+/** One walk through a multi-step problem (D-014). */
+export type Attempt = {
+	id: number;
+	slug: string;
+	checkpoints: number;
+	started: string;
+	finished?: string;
+	verdict?: AttemptVerdict;
+	/** The checkpoint it stopped at, once finished. */
+	stopped_at?: number;
+	/** Checkpoints 0 … passed − 1 are AC. */
+	passed: number;
+	/** The checkpoint being worked on: the first not passed, or the last once all are. */
+	current: number;
+	/** A submission of this attempt is queued or being judged. */
+	pending: boolean;
+};
+
+/** A row of a submissions list: a one-step submission, or a whole attempt (D-014). */
+export type Entry = { kind: 'submission'; at: string; submission: Submission } | { kind: 'attempt'; at: string; attempt: Attempt };

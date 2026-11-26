@@ -37,11 +37,15 @@ A problem lives in problems/<slug>/:
     wrong/       optional: solutions that must fail; the filename starts with the verdict they
                  must get, e.g. tle_naive.py, wa_off_by_one.py, rte_shape.py
 
-A multi-step problem (D-011) keeps only its introduction in problem.md and has one folder per
-checkpoint, problems/<slug>/checkpoints/NN-name/, holding checkpoint.md (frontmatter that
-overrides the problem's, e.g. `title`, `kind`, `needs`, `time_budget`, plus that step's statement)
-and the files above (gen.py, ref.py, check.py, visual.py, wrong/). The web shows a checkpoint once
-the previous one is AC. `--checkpoint N` (from 0) picks one; a one-step problem is checkpoint 0.
+A multi-step problem (D-011) keeps only its overview in problem.md (context, goal, what each
+checkpoint asks for, but not what changes at a later one) and has one folder per checkpoint,
+problems/<slug>/checkpoints/NN-name/, holding checkpoint.md (frontmatter that overrides the
+problem's, e.g. `title`, `kind`, `needs`, `time_budget`, plus that step's brief) and the files
+above (gen.py, ref.py, check.py, visual.py, wrong/), and optionally after.md: pages shown once the
+checkpoint is AC (what the result means, a lead-in to the next one). The web walks an attempt
+through these pages (D-014): the brief, a submit page, the result, the after pages; a line
+`<!-- page -->` in checkpoint.md or after.md starts a new page, and the samples show on the first
+brief page. `--checkpoint N` (from 0) picks one; a one-step problem is checkpoint 0.
     kind: code          the default: a solve() function, judged as above
     kind: predictions   gen.py makes one test (the test set); the statement offers its inputs as
                         inputs.npz and the submission is an .npy of outputs, checked by check.py;
@@ -159,7 +163,7 @@ def list_problems() -> list[dict]:
                 p["checkpoints"] = [
                     {"index": i, "title": c.get("title", f"Checkpoint {i + 1}"), "kind": c["kind"], "needs": c["needs"],
                      "statement": c["checkpoint_statement"], "time_budget": c.get("time_budget"), "entry": c["entry"],
-                     "libraries": c["libraries"]}
+                     "libraries": c["libraries"], "after": _read_if(dirs[i] / "after.md")}
                     for i, c in enumerate(steps)
                 ]
                 p["needs"] = sorted({n for c in steps for n in c["needs"]})
@@ -173,6 +177,10 @@ def list_problems() -> list[dict]:
                 p.pop(k, None)
             out.append(p)
     return out
+
+
+def _read_if(path: Path) -> str | None:
+    return path.read_text(encoding="utf8") if path.is_file() else None
 
 
 def machine_caps() -> set[str]:
@@ -237,7 +245,7 @@ def _prepare(problem: dict) -> tuple[Path, int, list[float]]:
         meta = json.loads(meta_file.read_text())
         return folder, meta["n"], meta["times"]
 
-    shutil.rmtree(CACHE / problem["key"], ignore_errors=True)
+    _clear_versions(problem["key"], folder.name, inputs=False)
     folder.mkdir(parents=True)
     tests = _write_tests(problem, folder)
 
@@ -266,6 +274,16 @@ def _prepare(problem: dict) -> tuple[Path, int, list[float]]:
     return folder, len(tests), times
 
 
+def _clear_versions(key: str, keep: str, inputs: bool) -> None:
+    """Drop older versions of a checkpoint's cache, of one kind only: a process that cannot run the
+    checkpoint (inputs-*) and one that can (with the reference's outputs) may share the cache on a
+    dev machine, and must not delete each other's folder while it is being read."""
+    base = CACHE / key
+    for d in base.iterdir() if base.is_dir() else []:
+        if d.is_dir() and d.name != keep and d.name.startswith("inputs-") == inputs:
+            shutil.rmtree(d, ignore_errors=True)
+
+
 def _write_tests(problem: dict, folder: Path) -> list[dict]:
     import numpy as np
 
@@ -291,7 +309,7 @@ def prepare_inputs(problem: dict) -> tuple[Path, int]:
     folder = CACHE / problem["key"] / f"inputs-{h.hexdigest()[:16]}"
     with _locked(problem["key"]):
         if not (folder / "inputs.json").is_file():
-            shutil.rmtree(CACHE / problem["key"], ignore_errors=True)
+            _clear_versions(problem["key"], folder.name, inputs=True)
             folder.mkdir(parents=True)
             (folder / "inputs.json").write_text(json.dumps({"n": len(_write_tests(problem, folder))}))
     return folder, json.loads((folder / "inputs.json").read_text())["n"]
