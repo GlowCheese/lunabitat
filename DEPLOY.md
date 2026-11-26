@@ -134,6 +134,8 @@ nano ~/lunabitat-worker/web/.env                    # put the password and the P
 ~/Programming/lunabitat/deploy/worker/install.sh    # again: prepares the environments, starts the service
 ```
 
+The first run also prints a read-only deploy key to add on GitHub (repository **Settings → Deploy keys**). The service cannot see your own git credentials, and it needs the key to follow the Pi's commit.
+
 `install.sh` finds a usable GPU by itself (compute capability 7.5 or newer, so the laptop's 830M does not count) and writes `LUNABITAT_WORKER_CAPS=gpu` when it finds one. The service has a few protections:
 
 - It runs as you, but sees only its own checkout and the tool caches, not the rest of your home folder.

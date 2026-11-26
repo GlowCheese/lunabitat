@@ -20,6 +20,27 @@ if [ ! -d "$dir/.git" ]; then
 		|| echo "note: $want is not on GitHub yet; the worker starts at the default branch" >&2
 fi
 
+# The service cannot see your git credentials (your home folder is hidden from it), so the
+# worker's checkout fetches with its own read-only deploy key, kept inside that checkout.
+key="$dir/.worker-key"
+if [ ! -f "$key" ]; then
+	ssh-keygen -q -t ed25519 -N '' -C "lunabitat-worker@$(hostname)" -f "$key"
+	printf '/.worker-key\n/.worker-key.pub\n/.worker-known-hosts\n' >>"$dir/.git/info/exclude"
+fi
+repo="$(git -C "$src" remote get-url origin | sed -E 's#^(https://github.com/|git@github.com:)##; s#\.git$##')"
+git -C "$dir" remote set-url origin "git@github.com:$repo.git"
+git -C "$dir" config core.sshCommand \
+	"ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=$dir/.worker-known-hosts"
+if ! git -C "$dir" ls-remote -q origin HEAD >/dev/null 2>&1; then
+	echo "Add this key to GitHub so the worker can follow the Pi's commit: https://github.com/$repo/settings/keys"
+	echo "(Add deploy key, any title, leave \"Allow write access\" off):"
+	echo
+	cat "$key.pub"
+	echo
+	echo "Then run this script again."
+	exit 0
+fi
+
 envfile="$dir/web/.env"
 if [ ! -f "$envfile" ]; then
 	caps=""
