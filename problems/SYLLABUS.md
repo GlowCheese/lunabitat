@@ -4,7 +4,7 @@ The topics Lunabitat should cover, in rough learning order, and the one list of 
 
 `uv run judge/judge.py coverage` shows how many problems train each skill, so a skill with none is a gap waiting for a problem. `uv run judge/judge.py catalog` lists every problem on one line. How problems get written: `problems/AUTHORING.md`.
 
-Format, parsed by `judge/catalog.py`: a topic is a line `## id — Title · tier N` (N is the tier where the topic starts, D-001); a skill is a line `- id: what it is`. Other lines are free text.
+Format, parsed by `judge/catalog.py`: a topic is a line `## id — Title · tier N` (N is the tier where the topic starts, D-001; a tier-1 problem may still train a later topic's skill when it is a plain numpy implementation); a skill is a line `- id: what it is`. Other lines are free text.
 
 ## numpy — NumPy craft · tier 1
 

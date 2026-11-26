@@ -10,7 +10,7 @@ How new problems are written (D-013, M-007). The session that talks to the owner
 
 ## 2. Compose (composer agent)
 
-One agent per problem, Agent tool with `model: "fable"`, `effort: "high"`. The brief carries the decisions of step 1, the slugs of the nearest problems, and asks it to read: the `judge/judge.py` docstring, this file, and the nearest problems' folders. It writes `problems/<slug>/`, runs `uv run judge/judge.py verify <slug>` until it passes, and reports the files, the skills, and how each wrong solution fails. At most 3 agents (composers and reviewers together) run at once; more only when the owner agrees (PROJECT.md). A reviewer may take two or three related problems.
+One agent per problem, Agent tool with `model: "fable"`, `effort: "high"`. The brief carries the decisions of step 1, the slugs of the nearest problems, and asks it to read: the `judge/judge.py` docstring, this file, and the nearest problems' folders. It writes `problems/<slug>/`, runs `uv run judge/judge.py verify <slug>` until it passes, and reports the files, the skills, and how each wrong solution fails. At most 3 agents (composers and reviewers together) run at once; more only when the owner agrees (PROJECT.md). Reviewers run one at a time, never two together; a reviewer may take two or three related problems.
 
 House style, from the existing bank:
 

@@ -29,15 +29,17 @@ The shared brief is in the scratchpad (`batch/COMMON.md`), so it is gone after a
 
 **Steps**: composers in parallel; a reviewer per problem; fixes; a sequential verify on a quiet machine (the composers ran under load); the dev web check; commit; ask before the PR.
 
-**Done** (composed, verify passes under load): `lucas-kanade`, `fundamental-matrix`, `convex-hull`, `stereo-disparity` (reviewers running), `ncc-matching`, `conv-backward` (waiting for a grouped review).
+**Reviewed and fixed** (verify passes): `fundamental-matrix`, `convex-hull`, `lucas-kanade`, `stereo-disparity`.
 
-**Still composing**: `canny-edges`, `distance-transform`, `kmeans-colors`, `average-precision`, `undistort-points`, `mlp-backprop`.
+**Composed, waiting for review** (one reviewer at a time, two problems each): `ncc-matching` + `canny-edges` (running), then `conv-backward` + `undistort-points`.
 
 **Fable's weekly limit is nearly used up (98%, 2026-11-27).** The owner's rule: a composer cut off by the limit leaves its folder as it is; it resumes after the weekly reset. From now on:
 - no new Fable agent;
 - reviewer findings are applied by the orchestrator (Opus) rather than sent back to the composers;
 - only complete, reviewed problems get committed; unfinished folders stay uncommitted and are listed here.
 
-**Rule since 2026-11-27**: at most 3 agents at once (PROJECT.md). The 12 composers of this batch were started before it.
+**Rule since 2026-11-27**: at most 3 agents at once, and reviewers one at a time (PROJECT.md). The 12 composers of this batch were started before it.
 
-**Resume after a cut-off**: for each unfinished slug, read its folder and the brief in this item, then start one composer (Fable 5.2, high) to finish it, with at most 3 agents running at once.
+**Cut off by the Fable limit** (resets 2026-11-30 06:00, Asia/Ho_Chi_Minh): `mlp-backprop` (no `problem.md` yet), `distance-transform`, `average-precision`, `kmeans-colors` (no `problem.md` yet). No composer is running now.
+
+**Resume after a cut-off**: in the session that started them, send each cut-off composer a message to continue (ids in the scratchpad `batch/agents.txt`). Otherwise, for each unfinished slug, read its folder and the brief in this item, then start one composer (Fable 5.2, high) to finish it, with at most 3 agents running at once.
