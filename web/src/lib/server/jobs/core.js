@@ -141,6 +141,7 @@ export function startWorker(/** @type {WorkerOptions} */ opts) {
 			await writeFile(file, job.code);
 			const result = await runJudge(file, job.slug, pictures);
 			if (stopping || current.lost) return;
+			/** @type {{ name: string, data: Buffer }[]} */
 			const files = [];
 			for (const f of await readdir(pictures).catch(() => [])) {
 				if (/^t\d+-\d+-\d+\.png$/.test(f)) files.push({ name: f, data: await readFile(path.join(pictures, f)) });
