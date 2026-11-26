@@ -3,6 +3,8 @@ title: Connected Components
 tier: 1
 rating: 1500
 tags: [segmentation, graphs, bfs]
+skills: [connected-components]
+gist: Label the 4-connected components of a binary mask, numbered by first pixel in raster order.
 label_maps: [expected]
 samples: [0, 9]
 ---

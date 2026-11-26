@@ -4,6 +4,8 @@ tier: 1
 rating: 1200
 tags: [morphology, separable]
 similar: [box-filter, median-filter]
+skills: [morphology, separable-filter, border-handling]
+gist: Open a binary mask (erosion then dilation) with a square element, ignoring positions outside the image.
 tolerance: 0
 tl_min: 0.05
 samples: [0, 7]

@@ -4,6 +4,8 @@ tier: 1
 rating: 1000
 tags: [filtering, integral-image, prefix-sums]
 similar: [conv2d-same]
+skills: [integral-image, border-handling]
+gist: Mean filter of any radius in O(HW), averaging only the part of each window inside the image.
 tolerance: 1e-6
 samples: [0, 8]
 ---

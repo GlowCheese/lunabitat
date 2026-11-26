@@ -4,6 +4,8 @@ tier: 1
 rating: 1200
 tags: [color, vectorization]
 similar: [rgb-to-gray]
+skills: [hsv, vector-branches]
+gist: Convert an RGB image to HSV, hue in degrees.
 samples: [0, 6]
 ---
 RGB mixes colour and brightness together. **HSV** separates them: hue (which colour), saturation (how pure), value (how bright). Thresholding on hue is the standard way to pick out "everything green" under changing light.

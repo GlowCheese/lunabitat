@@ -2,10 +2,10 @@
 id: W-005
 kind: work
 title: Prepare v2 (tiers 3–4)
-summary: v2 started; D-009, D-010, D-011, D-012 accepted; next is the worker (D-010) and the multi-step problem format (D-011).
+summary: v2 started; D-009 to D-013 accepted; worker, multi-step format and catalog done; next are the AI grader (D-012) and the first tier-3 problems.
 level: tech
 status: active
-links: [v2, D-009, D-010, D-011, D-012]
+links: [v2, D-009, D-010, D-011, D-012, D-013]
 updated: 2026-11-26
 ---
 
@@ -33,7 +33,7 @@ updated: 2026-11-26
 - The token's quota and model limits are set in the RouteAPI console (owner). The app keeps its own monthly cap too.
 - `.env` placeholders: `ROUTEAPI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GRADER_MODEL`, `AI_MONTHLY_BUDGET_USD`.
 
-**Waiting for the owner**: D-013 (how Claude knows the problem bank before writing new ones); better settled before the first tier-3 problem. The owner continues in Claude Code on the desktop.
+D-013 A (catalog, coverage, syllabus, composer and reviewer agents) is in place (M-007), so the first tier-3 problem follows `problems/AUTHORING.md`. The owner continues in Claude Code on the desktop.
 
 **Traps**:
 - The 5060 Ti needs PyTorch built for Blackwell.

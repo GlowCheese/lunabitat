@@ -4,6 +4,8 @@ tier: 1
 rating: 900
 tags: [integral-image, prefix-sums, vectorization]
 similar: [box-filter]
+skills: [integral-image, fancy-indexing]
+gist: Answer up to 200 000 rectangle-sum queries on one image.
 tolerance: 1e-6
 tables: [rects]
 samples: [0, 1]

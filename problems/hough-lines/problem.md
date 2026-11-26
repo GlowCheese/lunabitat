@@ -3,6 +3,8 @@ title: Hough Line Accumulator
 tier: 1
 rating: 1600
 tags: [features, lines, voting]
+skills: [hough-transform, scatter-add]
+gist: Build the (rho, theta) Hough vote accumulator of an edge map.
 tolerance: 0
 samples: [0, 3]
 ---

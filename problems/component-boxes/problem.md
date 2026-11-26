@@ -4,6 +4,8 @@ tier: 1
 rating: 1100
 tags: [segmentation, vectorization, detection]
 similar: [connected-components]
+skills: [region-stats, scatter-add]
+gist: Inclusive bounding box of every label of a label map, all in one pass.
 tolerance: 0
 tables: [expected]
 samples: [0, 7]

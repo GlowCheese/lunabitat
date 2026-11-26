@@ -4,6 +4,8 @@ tier: 1
 rating: 1000
 tags: [quality, filtering, edges]
 similar: [sobel-magnitude, conv2d-same]
+skills: [focus-measure, laplacian, shifted-slices]
+gist: Variance of the Laplacian of each image of a batch, as a focus measure.
 tolerance: 1e-6
 samples: [0, 6]
 ---

@@ -8,9 +8,13 @@
     python3 judge/judge.py verify [slug ...]          reference solutions must AC, wrong/ ones must not;
                                                       problems needing what LUNABITAT_WORKER_CAPS lacks are skipped
     python3 judge/judge.py envs [--prune]             build every problem's environment; --prune drops unused ones
+    python3 judge/judge.py catalog                    every problem on one line: slug, tier, rating, skills, gist
+    python3 judge/judge.py coverage                   problems per skill of problems/SYLLABUS.md; gaps (D-013)
 
 A problem lives in problems/<slug>/:
-    problem.md   frontmatter + statement (markdown)
+    problem.md   frontmatter + statement (markdown); the frontmatter holds title, tier, rating, tags,
+                 similar, `skills: [id, ...]` (ids from problems/SYLLABUS.md) and `gist:` (one line:
+                 what the problem computes), which verify requires (judge/catalog.py, D-013)
     gen.py       tests() -> list of dicts of keyword arguments (numpy arrays or scalars), seeded;
                  keys starting with "_" are hidden ground truth: passed to check.py, never to the solution
     ref.py       the reference solution
@@ -61,6 +65,7 @@ import tempfile
 import time
 from pathlib import Path
 
+import catalog
 import envs
 import visual
 
@@ -68,6 +73,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PROBLEMS = Path(os.environ.get("LUNABITAT_PROBLEMS", ROOT / "problems"))
 CACHE = Path(os.environ.get("LUNABITAT_CACHE", ROOT / ".cache" / "judge"))
 RUNNER = Path(__file__).resolve().parent / "runner.py"
+SYLLABUS = PROBLEMS / "SYLLABUS.md"
 
 KINDS = ("code", "predictions")  # how a checkpoint is submitted (D-011); more come with problems that need them
 DEFAULTS = {"tl_factor": 5.0, "tl_min": 0.5, "mem_mb": 1024, "tolerance": 1e-6, "entry": "solve", "samples": 2, "needs": []}
@@ -154,6 +160,11 @@ def list_problems() -> list[dict]:
                     for i, c in enumerate(steps)
                 ]
                 p["needs"] = sorted({n for c in steps for n in c["needs"]})
+                # load_problem merged checkpoint 0 into p: the problem's own title and gist win,
+                # and its skills are its own plus every checkpoint's
+                own, _ = parse_frontmatter((folder / "problem.md").read_text(encoding="utf8"))
+                p.update({k: own[k] for k in ("title", "gist") if k in own})
+                p["skills"] = sorted({*catalog.skills_of(own), *(s for c in steps for s in catalog.skills_of(c))})
                 p["libraries"] = sorted({g for c in steps for g in c["libraries"]})
             for k in ("dir", "key", "checkpoint", "checkpoint_statement"):
                 p.pop(k, None)
@@ -558,9 +569,15 @@ def _link_or_copy(src: Path, dst: Path) -> None:
 def verify(slugs: list[str]) -> bool:
     """Every checkpoint: the reference must AC, each wrong/ solution must get the verdict its name
     starts with. A checkpoint needing what this machine lacks (e.g. a GPU) is skipped, not failed.
-    For a predictions checkpoint, ref.py and wrong/*.py are code whose output is graded as the file."""
-    ok = True
-    for slug in slugs or [p["slug"] for p in list_problems()]:
+    For a predictions checkpoint, ref.py and wrong/*.py are code whose output is graded as the file.
+    Every problem must also have a gist and skills from the syllabus (judge/catalog.py)."""
+    problems = list_problems()
+    slugs = slugs or [p["slug"] for p in problems]
+    errors = catalog.check([p for p in problems if p["slug"] in slugs], SYLLABUS)
+    for e in errors:
+        print(f"catalog: {e}")
+    ok = not errors
+    for slug in slugs:
         for k in range(max(1, len(checkpoint_dirs(slug)))):
             ok &= _verify_one(slug, k)
     return ok
@@ -625,11 +642,17 @@ def main(argv: list[str]) -> int:
         except ImportError:
             print(f"numpy is not installed for {sys.executable}. Run `uv sync` at the repository root.", file=sys.stderr)
             return 3
-    if not argv or argv[0] not in ("list", "run", "verify", "envs", "samples"):
+    if not argv or argv[0] not in ("list", "run", "verify", "envs", "samples", "catalog", "coverage"):
         print(__doc__)
         return 2
     if argv[0] == "list":
         print(json.dumps(list_problems(), ensure_ascii=False))
+        return 0
+    if argv[0] == "catalog":
+        print(catalog.catalog(list_problems()))
+        return 0
+    if argv[0] == "coverage":
+        print(catalog.coverage(list_problems(), SYLLABUS))
         return 0
     if argv[0] == "envs":
         return build_envs("--prune" in argv)

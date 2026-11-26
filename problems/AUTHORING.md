@@ -1,0 +1,36 @@
+# Authoring problems
+
+How new problems are written (D-013, M-007). The session that talks to the owner orchestrates; a composer agent writes each problem and a separate reviewer agent checks it. The folder format is the docstring of `judge/judge.py`; the skill vocabulary is `problems/SYLLABUS.md`.
+
+## 1. Pick (orchestrator)
+
+1. `uv run judge/judge.py coverage`: skills with no problem (`-`) or only one, in the tiers of the active version (`docs/project/versions/`), unless the owner asked for something specific.
+2. `uv run judge/judge.py catalog`: every problem on one line. Find the 2–3 nearest problems: same skills, `similar:`, same tier and rating band.
+3. Decide per problem: slug, tier, rating, target skills (new skills go into SYLLABUS.md first), the one idea the solver should come away with, and what makes it different from the nearest problems.
+
+## 2. Compose (composer agent)
+
+One agent per problem, Agent tool with `model: "fable"`, `effort: "high"`. The brief carries the decisions of step 1, the slugs of the nearest problems, and asks it to read: the `judge/judge.py` docstring, this file, and the nearest problems' folders. It writes `problems/<slug>/`, runs `uv run judge/judge.py verify <slug>` until it passes, and reports the files, the skills, and how each wrong solution fails. Several composers may run at once on different slugs.
+
+House style, from the existing bank:
+
+- **Statement** (English, D-004): a short opening on why the technique matters in real vision; the exact definition (formula, conventions: `x` is the column, borders, rounding, ties); `## Task` with the `solve` signature and every constraint gen.py uses; `## Judging` when the check is not exact equality; `## Example` small enough to verify by hand; `## Note` pointing at the efficient idea or the classic pitfall, never at a complete solution.
+- **Frontmatter**: `title`, `tier`, `rating` (800–1600 so far; harder than the nearest problems only if it really is), `tags` (coarse, the web's filter), `similar`, `skills`, `gist` (one line, what is computed, no ` #`), plus `libraries`, `needs`, `samples`, `tolerance` as needed.
+- **Tests** (gen.py, seeded): hand-made edge cases first (1×1, borders, ties, empty, extremes), then random ones growing to the largest size the constraints allow. When efficiency is part of the point, the largest tests make the naive method TLE; otherwise keep them small enough to judge quickly on the Pi.
+- **wrong/**: one file per classic mistake, named by the verdict it must get (`wa_flipped_kernel.py`, `tle_python_loops.py`). Each must fail on its own mistake, not by accident.
+- **Tier 2**: synthetic photos with the nuisances real images have (uneven light, noise, distractors), judged by accuracy over a batch; a `visual.py` when a picture explains a failure.
+- **Tier 3** (D-011): checkpoints, `needs: [gpu]`, `time_budget`, and a metric threshold below the reference's worst of 3 seeds; GPU problems are verified on the desktop.
+
+## 3. Review (reviewer agent)
+
+A fresh agent, Agent tool with `model: "opus"`, `effort: "high"`, given the slug and this checklist. It reads and runs but does not edit, and reports findings by severity with the file and line.
+
+- **Duplicate**: compare with the catalog lines that share a skill and with the nearest problems. The new problem must train something they do not: a new skill, or a clearly harder use of one.
+- **Answer leaks**: hidden data (`_` keys, predictions labels) unreachable from the solution and absent from `inputs.npz`; samples and examples that do not hand over the answer to the hidden tests; a Note that hints without giving the algorithm in code; no shortcut that passes without the skill (a constant output, the answer recoverable from input order, dtype or seed).
+- **Statement against code**: every formula and convention matches ref.py; constraints match gen.py; the example's output is what ref.py returns (run it).
+- **Tests**: edge cases present; each wrong solution fails for its named reason; time limits separate the intended method from the naive one only where intended; thresholds of scored problems leave the reference a margin and reject the wrong solutions.
+- **Fit**: tier and rating in line with the nearest problems; skills accurate and from the syllabus; gist one true line; the statement serves the axis in `docs/project/STORY.md`.
+
+## 4. Land (orchestrator)
+
+Send the findings back to the composer (SendMessage) or fix small ones directly; review again after substantial changes. Then `uv run judge/judge.py verify` over the whole bank and commit the problems.

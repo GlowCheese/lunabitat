@@ -4,6 +4,8 @@ tier: 2
 rating: 1300
 tags: [pipeline, registration, fft, correlation]
 similar: [template-ssd]
+skills: [phase-correlation, fft]
+gist: Recover the exact integer translation between two noisy shifted images.
 tolerance: 0
 samples: [0, 7]
 ---

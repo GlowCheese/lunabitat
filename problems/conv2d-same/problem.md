@@ -3,6 +3,8 @@ title: Same-Size 2D Convolution
 tier: 1
 rating: 900
 tags: [filtering, convolution, vectorization]
+skills: [cross-correlation, border-handling, shifted-slices]
+gist: Same-size 2D cross-correlation with an odd kernel and zero padding.
 tolerance: 1e-6
 samples: [0, 9]
 ---

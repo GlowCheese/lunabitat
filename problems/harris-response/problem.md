@@ -4,6 +4,8 @@ tier: 1
 rating: 1500
 tags: [features, corners, gradient]
 similar: [sobel-magnitude, box-filter]
+skills: [harris-corners, structure-tensor, image-gradient]
+gist: Harris corner response map from Sobel gradients summed over 3x3 windows.
 tolerance: 1e-6
 samples: [0, 6]
 ---

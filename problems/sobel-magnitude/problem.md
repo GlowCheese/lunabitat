@@ -4,6 +4,8 @@ tier: 1
 rating: 900
 tags: [filtering, edges, gradient]
 similar: [conv2d-same]
+skills: [image-gradient, cross-correlation, border-handling]
+gist: Sobel gradient magnitude with replicate padding.
 tolerance: 1e-6
 samples: [0, 8]
 ---

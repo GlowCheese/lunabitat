@@ -4,6 +4,8 @@ tier: 1
 rating: 1500
 tags: [color, camera, interpolation]
 similar: [conv2d-same]
+skills: [demosaicing, normalized-convolution, cross-correlation]
+gist: Rebuild an RGB image from an RGGB Bayer mosaic by weighted averaging of each colour's measured neighbours.
 tolerance: 1e-6
 samples: [0, 6]
 ---

@@ -4,6 +4,8 @@ tier: 1
 rating: 1100
 tags: [multiscale, filtering, resampling]
 similar: [gaussian-blur, nearest-resize]
+skills: [image-pyramid, separable-filter, border-handling]
+gist: Reduce an image several levels with the 5-tap blur and 2x subsampling (pyrDown).
 tolerance: 1e-9
 samples: [0, 7]
 ---

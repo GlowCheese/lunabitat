@@ -4,6 +4,8 @@ tier: 1
 rating: 1400
 tags: [metrics, quality, filtering]
 similar: [box-filter]
+skills: [ssim, local-statistics]
+gist: Mean SSIM of two images over every valid 7x7 uniform window.
 tolerance: 1e-6
 samples: [0, 7]
 ---

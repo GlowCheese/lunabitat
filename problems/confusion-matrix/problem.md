@@ -3,6 +3,8 @@ title: Confusion Matrix
 tier: 1
 rating: 800
 tags: [metrics, classification, vectorization]
+skills: [confusion-matrix, scatter-add]
+gist: Confusion matrix of integer class labels against predictions.
 tolerance: 0
 tables: [expected]
 samples: [0, 2]
