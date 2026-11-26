@@ -13,6 +13,11 @@ done
 
 if [ ! -d "$dir/.git" ]; then
 	git clone --quiet "$(git -C "$src" remote get-url origin)" "$dir"
+	# Start at the commit of the checkout this script runs from (e.g. a branch being tested);
+	# with LUNABITAT_WORKER_FOLLOW=1 the worker then moves to whatever the Pi runs.
+	want="$(git -C "$src" rev-parse HEAD)"
+	git -C "$dir" checkout --quiet --detach "$want" 2>/dev/null \
+		|| echo "note: $want is not on GitHub yet; the worker starts at the default branch" >&2
 fi
 
 envfile="$dir/web/.env"
