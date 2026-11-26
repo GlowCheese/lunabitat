@@ -5,8 +5,9 @@
 //   DATABASE_URL                the Pi's database, as the lunabitat_worker role
 //   LUNABITAT_WORKER_NAME       shown in the web app (default: the host name)
 //   LUNABITAT_WORKER_CAPS       what this machine offers, comma-separated, e.g. gpu
-//   LUNABITAT_WORKER_DELAY      seconds a submission must wait before this machine takes it (default 0);
-//                               a slower machine waits a little so the faster one goes first (D-010)
+//   LUNABITAT_WORKER_DELAY      seconds a submission must wait before this machine takes it (default 0),
+//                               except one that needs this machine's caps: the desktop waits so CPU work
+//                               goes to the laptop, but takes GPU work at once (D-010)
 //   LUNABITAT_WORKER_MAX_LOAD   1-minute load per CPU above which only GPU jobs are taken (default 0.6),
 //                               so your own work on this machine does not slow down the timings
 //   LUNABITAT_WORKER_FOLLOW     1: when the Pi runs another commit, check it out here and restart

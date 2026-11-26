@@ -8,7 +8,7 @@ status: accepted
 area: compute
 supersedes: D-002
 links: [D-001]
-updated: 2026-11-25
+updated: 2026-11-26
 ---
 **Problem**: Bài tầng 3 cần GPU (máy RTX, D-002). Desktop và laptop chỉ bật lúc bạn học hoặc làm; Pi5 luôn bật nhưng yếu; GPU 830M của laptop quá cũ cho PyTorch mới.
 
@@ -22,3 +22,5 @@ updated: 2026-11-25
 **Recommendation**: A. Giới hạn thời gian vẫn công bằng vì luôn đo bằng lời giải mẫu trên chính máy chấm (M-001). Trên desktop, việc chấm chạy dưới user riêng và bị giới hạn CPU, RAM.
 
 **Owner chọn**: A (2026-11-25). Thay D-002; đường phụ qua notebook (I-003) vẫn giữ.
+
+**Owner đổi** (2026-11-26): bài không cần GPU ưu tiên laptop, desktop chờ 2 giây rồi mới nhận, Pi5 chờ 5 giây; bài cần GPU desktop vẫn nhận ngay. Để desktop rảnh cho việc của bạn và bài GPU.
