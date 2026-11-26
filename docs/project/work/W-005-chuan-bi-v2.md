@@ -12,15 +12,16 @@ updated: 2026-11-26
 **Done**: v1 released, v2 active, F-005 deferred, F-007/8/9 shipped. D-009 A: backups and quiet logs (`deploy/backup/`, `deploy/pi-quiet-logs.sh`, M-004), merged in #12; the owner still runs the setup (sudo).
 
 **Next, in order**:
-1. D-010 worker (branch `claude/workers`): code, migration 003, deploy/worker, DEPLOY.md, M-005 written; SQL and the worker loop tested against a local PostgreSQL 16 with a shim driver (claims, fencing, requeue on stop, no secrets in the solution's env). The owner tested it on the desktop against `lunabitat_dev` (2026-11-26): the worker judges inside the sandbox. Fixed along the way: hard links across mounts (EXDEV) and fetching from a private repo (deploy key). After merge: run create-role on `lunabitat` for each machine, point its `.env` at `lunabitat`, set FOLLOW=1, add its deploy key. Plan was:
-   - Migration 003: `workers`, `submission_files`, claim columns, a `needs` column, a `settings` row with the deployed commit, and an insert trigger that NOTIFYs.
-   - One worker core in `web/src/lib/server/jobs/core.js`, plain JS so `web/scripts/worker.js` runs it without a build. The web runs it in-process on the Pi with a delay.
-   - Claim checks: commit matches the Pi's, caps cover `needs`, load is low unless gpu. Lease of 60 s, heartbeat every 10 s, fencing by an attempt id. On SIGTERM, release the claim.
-   - Solutions get an env without DATABASE_URL.
-   - The worker checkout is separate from the dev checkout and follows the Pi's commit by itself.
-   - systemd unit runs as the owner with ProtectHome=tmpfs + binds, Nice, CPUWeight, MemoryMax.
-   - Phase 2: sample drawing as jobs.
-2. D-011 format: a problem is a list of checkpoints, each with a submission kind and a grader. Passing one unlocks the next, with its own statement and data. A job is one (submission, checkpoint). Start with only the kinds the first tier-3 problem needs.
+1. D-010 worker: done (#15, #16). Desktop (gpu) and laptop (CPU, waits 2 s) judge production, the Pi waits 5 s; M-005 describes it.
+2. D-011 format, design:
+   - A checkpoint is a sub-folder `problems/<slug>/checkpoints/NN-<name>/`. Each holds the same files a problem has today (statement part, gen/ref/check, optional visual.py), plus a `kind:` (code, predictions; later model, notebook, interactive, text).
+   - A problem without checkpoints is one checkpoint, so the 42 current problems stay valid.
+   - Submissions get a `checkpoint` column; `judge.py run --checkpoint N`.
+   - The web shows a checkpoint's statement and files only after the previous one is AC.
+   - Tier-3 `code` kind = today's judge with `libraries: [torch]`, `needs: [gpu]`, an absolute time budget instead of the reference factor, and a metric threshold set below the reference's worst of 3 seeds.
+   - `predictions` = an uploaded .npy checked against hidden labels; it runs on any machine.
+   - `judge.py envs` and `verify` skip problems whose `needs` this machine lacks, so the Pi never builds a torch environment and CI skips GPU problems. GPU problems are verified on the desktop (`LUNABITAT_WORKER_CAPS=gpu uv run judge/judge.py verify <slug>`).
+   - The torch dependency group needs `uv lock` with network: the owner runs it on the desktop, or a later session with network does.
 3. D-012 AI grader: an OpenAI-compatible client, RouteAPI first, OpenRouter on error. Keys, base URL and spend cap go in `.env` placeholders. Rubric checks run in verify.
 4. First tier-3 problems with PyTorch (cu13 wheels for sm_120).
 
