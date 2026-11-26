@@ -33,6 +33,8 @@ updated: 2026-11-26
 - The token's quota and model limits are set in the RouteAPI console (owner). The app keeps its own monthly cap too.
 - `.env` placeholders: `ROUTEAPI_API_KEY`, `OPENROUTER_API_KEY`, `AI_GRADER_MODEL`, `AI_MONTHLY_BUDGET_USD`.
 
+**Waiting for the owner**: D-013 (how Claude knows the problem bank before writing new ones); better settled before the first tier-3 problem. The owner continues in Claude Code on the desktop.
+
 **Traps**:
 - The 5060 Ti needs PyTorch built for Blackwell.
 - The laptop GPU (Maxwell) gets no PyTorch after 2.14, so the laptop is CPU-only.
