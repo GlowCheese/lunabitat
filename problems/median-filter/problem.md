@@ -4,6 +4,8 @@ tier: 1
 rating: 1200
 tags: [filtering, nonlinear, denoising]
 similar: [box-filter]
+skills: [rank-filter, border-handling, sliding-windows]
+gist: Median filter of radius 1 or 2 with replicate padding.
 tolerance: 1e-9
 samples: [0, 8]
 ---

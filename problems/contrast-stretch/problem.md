@@ -4,6 +4,8 @@ tier: 1
 rating: 900
 tags: [intensity, normalization]
 similar: [histogram-equalization]
+skills: [intensity-stretch]
+gist: Percentile contrast stretch of a grey image to [0, 1], clipping the extremes.
 tolerance: 1e-9
 samples: [0, 6]
 ---

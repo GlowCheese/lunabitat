@@ -3,6 +3,8 @@ title: Homography from Point Matches
 tier: 1
 rating: 1600
 tags: [geometry, homography, linear-algebra, svd]
+skills: [homography, svd-least-squares, point-normalization, homogeneous-coordinates]
+gist: Estimate a homography from 4 to 500 noisy point matches with the normalised DLT.
 tables: [src, dst, expected]
 samples: [0, 1]
 ---

@@ -4,6 +4,8 @@ tier: 1
 rating: 900
 tags: [metrics, segmentation]
 similar: [confusion-matrix, box-iou]
+skills: [segmentation-metrics, confusion-matrix]
+gist: Per-class IoU of a predicted label map against the ground truth.
 tolerance: 1e-9
 label_maps: [pred, gt]
 samples: [0, 2]

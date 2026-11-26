@@ -3,6 +3,8 @@ title: RGB to Grayscale
 tier: 1
 rating: 800
 tags: [color, intensity]
+skills: [luma, dtype-care]
+gist: BT.601 luma of a uint8 RGB image in exact integer arithmetic.
 tolerance: 0
 samples: [0, 7]
 ---

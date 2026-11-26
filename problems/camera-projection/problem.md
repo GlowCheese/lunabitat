@@ -3,6 +3,8 @@ title: Pinhole Camera Projection
 tier: 1
 rating: 1100
 tags: [geometry, camera, 3d]
+skills: [pinhole-camera, homogeneous-coordinates]
+gist: Project 3D world points to pixel coordinates through K (R X + t).
 tolerance: 1e-6
 tables: [points, K, R, expected]
 samples: [0, 1]

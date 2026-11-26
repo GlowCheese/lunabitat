@@ -4,6 +4,8 @@ tier: 1
 rating: 1000
 tags: [cnn, pooling, vectorization]
 similar: [median-filter]
+skills: [pooling, sliding-windows]
+gist: 2D max pooling with window k and stride s over valid windows only.
 tolerance: 0
 samples: [0, 8]
 ---

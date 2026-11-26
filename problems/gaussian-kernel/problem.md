@@ -3,6 +3,8 @@ title: Gaussian Kernel
 tier: 1
 rating: 900
 tags: [filtering, gaussian]
+skills: [gaussian-kernel]
+gist: Build a normalised 2D Gaussian kernel of odd size.
 tolerance: 1e-9
 samples: [0, 3]
 ---

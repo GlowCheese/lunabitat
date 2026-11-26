@@ -4,6 +4,8 @@ tier: 1
 rating: 1200
 tags: [detection, greedy]
 similar: [box-iou]
+skills: [nms, iou]
+gist: Greedy non-maximum suppression of scored boxes, returning the kept indices in order.
 tables: [boxes]
 samples: [0, 5]
 ---
