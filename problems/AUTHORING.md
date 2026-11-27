@@ -10,7 +10,7 @@ How new problems are written (D-013, M-007). The session that talks to the owner
 
 ## 2. Compose (composer agent)
 
-One agent per problem, Agent tool with `model: "fable"`, `effort: "high"`. The brief carries the decisions of step 1, the slugs of the nearest problems, and asks it to read: the `judge/judge.py` docstring, this file, and the nearest problems' folders. It writes `problems/<slug>/`, runs `uv run judge/judge.py verify <slug>` until it passes, and reports the files, the skills, and how each wrong solution fails. Several composers may run at once on different slugs.
+One agent per problem, Agent tool with `model: "fable"`, `effort: "high"`. The brief carries the decisions of step 1, the slugs of the nearest problems, and asks it to read: the `judge/judge.py` docstring, this file, and the nearest problems' folders. It writes `problems/<slug>/`, runs `uv run judge/judge.py verify <slug>` until it passes, and reports the files, the skills, and how each wrong solution fails. At most 3 agents (composers and reviewers together) run at once; more only when the owner agrees (PROJECT.md). Reviewers run one at a time, never two together; a reviewer may take two or three related problems.
 
 House style, from the existing bank:
 
@@ -34,4 +34,4 @@ A fresh agent, Agent tool with `model: "opus"`, `effort: "high"`, given the slug
 
 ## 4. Land (orchestrator)
 
-Send the findings back to the composer (SendMessage) or fix small ones directly; review again after substantial changes. Then `uv run judge/judge.py verify` over the whole bank. Verify exercises the judge only, so also open the problem in the web: the dev server (`.claude/launch.json`, `web-dev`) against `lunabitat_dev` after `pnpm migrate`, with every checkpoint's page drawn and `ref.py` submitted to each through the page. Then commit the problems.
+Send the findings back to the composer (SendMessage) or fix small ones directly; review again after substantial changes. Then `uv run judge/judge.py verify` over the whole bank. Verify exercises the judge only, so also open the problem in the web: the dev server (`.claude/launch.json`, `web-dev`) against `lunabitat_dev` after `pnpm migrate`, with every checkpoint's page drawn and `ref.py` submitted to each through the page. For one-step problems `web/scripts/e2e-problems.mjs <slug>…` does it: page and samples, `ref.py` AC, the first wrong solution failing. Then commit the problems.

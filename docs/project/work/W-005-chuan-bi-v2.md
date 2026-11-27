@@ -25,7 +25,8 @@ D-014 A (a multi-step problem done as one attempt of pages) is built on branch `
    - `judge.py envs` and `verify` skip problems whose `needs` this machine lacks, so the Pi never builds a torch environment and CI skips GPU problems. GPU problems are verified on the desktop (`LUNABITAT_WORKER_CAPS=gpu uv run judge/judge.py verify <slug>`).
    - The `torch` group (cu132 wheels, the driver's CUDA 13.2) is locked; environments are built with `uv sync`, which knows PyTorch's index.
 3. D-012 AI grader: an OpenAI-compatible client, RouteAPI first, OpenRouter on error. Keys, base URL and spend cap go in `.env` placeholders. Rubric checks run in verify.
-4. Tier-3 problems: `linear-to-cnn` is the first (softmax regression in numpy, then a CNN on the GPU). More come from the coverage gaps of the `learning`, `cnn`, `dense` and `deploy` topics.
+4. **What the owner wants from new problems now (2026-11-27): tiers 3–4, for v2.** Tiers 1–2 are already dense and the owner practises them daily; batch 1 (W-009) went mostly to tier 1, which the owner accepted as gap-filling and a bridge to tier 3. After the Fable reset, finish W-009's four cut-off problems, then compose tier 3–4 problems (`learning`, `cnn`, `dense`, `deploy`, `real-data` topics), as AUTHORING step 1 already says.
+   Tier-3 problems: `linear-to-cnn` is the first (softmax regression in numpy, then a CNN on the GPU). More come from the coverage gaps of the `learning`, `cnn`, `dense` and `deploy` topics.
 
 **RouteAPI** (docs: https://www.routeapi.ai/docs/en/quick-start/):
 - OpenAI-compatible at `https://api.routeapi.ai/v1`, with a Bearer token.
