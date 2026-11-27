@@ -42,4 +42,6 @@ The shared brief is in the scratchpad (`batch/COMMON.md`), so it is gone after a
 
 **Resume after a cut-off**: in the session that started them, send each cut-off composer a message to continue. The ids: `mlp-backprop` a134064dfd964bfa4, `distance-transform` a7ac4989cc1318973, `average-precision` a7c8b09e120e58958, `kmeans-colors` ad872bbd0efafead0. A reboot on 2026-11-27 wiped the scratchpad, including the shared briefs (COMMON.md, REVIEW.md); the composers keep their own context. Otherwise, for each unfinished slug, read its folder and the brief in this item, then start one composer (Fable 5.2, high) to finish it, with at most 3 agents running at once.
 
+**Note**: the owner meant new problems for v2 (tiers 3–4); this batch is mostly tier 1, kept as gap-filling and a bridge (W-005).
+
 **Waiting for**: the Fable weekly reset (2026-11-30 06:00) to finish the four cut-off problems; the eight finished ones can go to a PR before that, when the owner says.
