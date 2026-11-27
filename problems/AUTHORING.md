@@ -34,4 +34,4 @@ A fresh agent, Agent tool with `model: "opus"`, `effort: "high"`, given the slug
 
 ## 4. Land (orchestrator)
 
-Send the findings back to the composer (SendMessage) or fix small ones directly; review again after substantial changes. Then `uv run judge/judge.py verify` over the whole bank. Verify exercises the judge only, so also open the problem in the web: the dev server (`.claude/launch.json`, `web-dev`) against `lunabitat_dev` after `pnpm migrate`, with every checkpoint's page drawn and `ref.py` submitted to each through the page. Then commit the problems.
+Send the findings back to the composer (SendMessage) or fix small ones directly; review again after substantial changes. Then `uv run judge/judge.py verify` over the whole bank. Verify exercises the judge only, so also open the problem in the web: the dev server (`.claude/launch.json`, `web-dev`) against `lunabitat_dev` after `pnpm migrate`, with every checkpoint's page drawn and `ref.py` submitted to each through the page. For one-step problems `web/scripts/e2e-problems.mjs <slug>…` does it: page and samples, `ref.py` AC, the first wrong solution failing. Then commit the problems.

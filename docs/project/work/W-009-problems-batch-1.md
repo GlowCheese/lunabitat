@@ -4,7 +4,7 @@ kind: work
 title: Problem batch 1 (12 problems from the coverage gaps)
 summary: Twelve new problems over untouched skills, written by Fable 5.2 composers and checked by Opus 5.5 reviewers (M-007), so the owner has a stock to practise on.
 level: tech
-status: active
+status: blocked
 links: [M-007, F-003, D-013]
 updated: 2026-11-27
 ---
@@ -29,9 +29,7 @@ The shared brief is in the scratchpad (`batch/COMMON.md`), so it is gone after a
 
 **Steps**: composers in parallel; a reviewer per problem; fixes; a sequential verify on a quiet machine (the composers ran under load); the dev web check; commit; ask before the PR.
 
-**Reviewed and fixed** (verify passes): `fundamental-matrix`, `convex-hull`, `lucas-kanade`, `stereo-disparity`, `ncc-matching`, `canny-edges`.
-
-**Composed, waiting for review** (one reviewer at a time, two problems each): `conv-backward` + `undistort-points` (reviewer running).
+**Reviewed, fixed and committed** (quiet verify of the whole bank passes; all eight checked through the dev web with `web/scripts/e2e-problems.mjs`): `fundamental-matrix`, `convex-hull`, `lucas-kanade`, `stereo-disparity`, `ncc-matching`, `canny-edges`, `conv-backward`, `undistort-points`.
 
 **Fable's weekly limit is nearly used up (98%, 2026-11-27).** The owner's rule: a composer cut off by the limit leaves its folder as it is; it resumes after the weekly reset. From now on:
 - no new Fable agent;
@@ -42,4 +40,6 @@ The shared brief is in the scratchpad (`batch/COMMON.md`), so it is gone after a
 
 **Cut off by the Fable limit** (resets 2026-11-30 06:00, Asia/Ho_Chi_Minh): `mlp-backprop` (no `problem.md` yet), `distance-transform`, `average-precision`, `kmeans-colors` (no `problem.md` yet). No composer is running now.
 
-**Resume after a cut-off**: in the session that started them, send each cut-off composer a message to continue (ids in the scratchpad `batch/agents.txt`). Otherwise, for each unfinished slug, read its folder and the brief in this item, then start one composer (Fable 5.2, high) to finish it, with at most 3 agents running at once.
+**Resume after a cut-off**: in the session that started them, send each cut-off composer a message to continue. The ids: `mlp-backprop` a134064dfd964bfa4, `distance-transform` a7ac4989cc1318973, `average-precision` a7c8b09e120e58958, `kmeans-colors` ad872bbd0efafead0. A reboot on 2026-11-27 wiped the scratchpad, including the shared briefs (COMMON.md, REVIEW.md); the composers keep their own context. Otherwise, for each unfinished slug, read its folder and the brief in this item, then start one composer (Fable 5.2, high) to finish it, with at most 3 agents running at once.
+
+**Waiting for**: the Fable weekly reset (2026-11-30 06:00) to finish the four cut-off problems; the eight finished ones can go to a PR before that, when the owner says.
