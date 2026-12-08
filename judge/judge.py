@@ -248,6 +248,8 @@ def _prepare(problem: dict) -> tuple[Path, int, list[float]]:
         return folder, meta["n"], meta["times"]
 
     _clear_versions(problem["key"], folder.name, inputs=False)
+    # A prepare killed halfway (a restart, a power cut) leaves this folder without ref.json: start over.
+    shutil.rmtree(folder, ignore_errors=True)
     folder.mkdir(parents=True)
     tests = _write_tests(problem, folder)
 
@@ -312,6 +314,7 @@ def prepare_inputs(problem: dict) -> tuple[Path, int]:
     with _locked(problem["key"]):
         if not (folder / "inputs.json").is_file():
             _clear_versions(problem["key"], folder.name, inputs=True)
+            shutil.rmtree(folder, ignore_errors=True)  # left half-written by an interrupted run
             folder.mkdir(parents=True)
             (folder / "inputs.json").write_text(json.dumps({"n": len(_write_tests(problem, folder))}))
     return folder, json.loads((folder / "inputs.json").read_text())["n"]
