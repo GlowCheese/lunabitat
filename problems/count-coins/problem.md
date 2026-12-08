@@ -19,7 +19,7 @@ Each image shows bright, round, non-overlapping coins on a darker table. The lig
 def solve(images: np.ndarray) -> np.ndarray
 ```
 
-- `images` has shape `(B, H, W)`, values in `[0, 1]`, `1 ≤ B ≤ 40`, `128 ≤ H, W ≤ 512`.
+- `images` has shape `(B, H, W)`, values in $[0, 1]$, $1 \le B \le 40$, $128 \le H, W \le 512$.
 - Return a `(B,)` integer array: the number of coins in each image (0 to 15).
 
 ## Judging

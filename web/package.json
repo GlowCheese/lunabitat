@@ -15,7 +15,9 @@
 		"worker": "node --env-file=.env scripts/worker.js"
 	},
 	"dependencies": {
+		"katex": "^0.19.1",
 		"marked": "^16.0.0",
+		"marked-katex-extension": "^5.1.13",
 		"postgres": "^3.4.5"
 	},
 	"devDependencies": {
