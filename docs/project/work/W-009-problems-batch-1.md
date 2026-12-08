@@ -4,9 +4,9 @@ kind: work
 title: Problem batch 1 (12 problems from the coverage gaps)
 summary: Twelve new problems over untouched skills, written by Fable 5.2 composers and checked by Opus 5.5 reviewers (M-007), so the owner has a stock to practise on.
 level: tech
-status: blocked
+status: active
 links: [M-007, F-003, D-013]
-updated: 2026-11-27
+updated: 2026-12-08
 ---
 
 **Goal**: the owner asked for many more problems to practise on. Branch `claude/problems-batch-1`.
@@ -44,4 +44,4 @@ The shared brief is in the scratchpad (`batch/COMMON.md`), so it is gone after a
 
 **Note**: the owner meant new problems for v2 (tiers 3–4); this batch is mostly tier 1, kept as gap-filling and a bridge (W-005).
 
-**Waiting for**: the Fable weekly reset (2026-11-30 06:00) to finish the four cut-off problems; the eight finished ones can go to a PR before that, when the owner says.
+**2026-12-08**: PR #23 merged the eight finished problems. Branch `claude/problems-batch-1-rest`. The old composers could not be resumed: they belonged to an earlier session. New composers (Fable 5.2, high) finish `mlp-backprop`, `distance-transform` and `average-precision` from their folders; `kmeans-colors` follows when a slot frees (at most 3 agents). Then one reviewer at a time.
