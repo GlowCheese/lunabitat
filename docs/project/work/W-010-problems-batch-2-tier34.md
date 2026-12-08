@@ -11,7 +11,7 @@ updated: 2026-12-08
 
 **Goal**: v2 needs tier 3–4 problems (owner, 2026-11-27). Each is multi-step (D-014). The first checkpoint is the naive design, which fails the bar. The next checkpoint is the design papers use, which passes. The debrief says why. GPU checkpoints run on the desktop.
 
-**Draft list** (slug, rating; topic skills):
+**List** (approved by the owner 2026-12-08; slug, rating, topic skills):
 - `unet-segmentation` 1700: encoder-decoder, segmentation-metrics. An FCN without skips blurs boundaries under the IoU bar; skip connections pass.
 - `keypoint-heatmaps` 1700: keypoint-heatmaps. Regressing coordinates directly misses the pixel bar; heatmaps with a soft-argmax pass.
 - `grid-detector` 1800: detection-head, box-encoding, average-precision, nms. A one-stage detector on glyph scenes, scored by AP (reuses `average-precision`).
@@ -20,6 +20,6 @@ updated: 2026-12-08
 
 **Not yet**: tier 4 needs the owner's photos (F-004); `deploy` topics (quantisation, latency on the Pi) come after.
 
-**Steps**: finish W-009 first. Then compose at most 3 at a time; review one at a time; quiet verify with `LUNABITAT_WORKER_CAPS=gpu`; `web/scripts/e2e-attempt.mjs` style check through the dev web; commit; PR.
+**Steps**: these come before W-009's last tier-1 problem (`kmeans-colors`): v2 first. Start a composer whenever a slot frees (at most 3 agents, reviewers included); review one at a time; quiet verify with `LUNABITAT_WORKER_CAPS=gpu`; `web/scripts/e2e-attempt.mjs` style check through the dev web; commit; PR.
 
 **Done**: —
