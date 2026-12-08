@@ -6,6 +6,8 @@ tags: [morphology, separable, geometry]
 similar: [binary-opening, connected-components]
 skills: [distance-transform]
 gist: Exact squared Euclidean distance from every pixel of a mask to the nearest background pixel.
+composer: Fable 5.2
+reviewer: Opus 5.5
 tolerance: 0
 samples: [0, 20]
 tl_factor: 10

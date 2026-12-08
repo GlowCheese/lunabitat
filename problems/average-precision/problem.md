@@ -6,6 +6,8 @@ tags: [detection, metrics, sorting]
 similar: [nms, box-iou, confusion-matrix]
 skills: [average-precision, iou]
 gist: Average precision of one class of detections over a set of images, at several IoU thresholds, by all-point interpolation.
+composer: Fable 5.2
+reviewer: Opus 5.5
 tolerance: 1e-9
 tl_factor: 15
 samples: [0, 14]

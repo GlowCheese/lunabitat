@@ -6,6 +6,8 @@ tags: [learning, classification, neural-networks, gradients]
 similar: [linear-to-cnn, conv-backward]
 skills: [backprop, training-loop]
 gist: Train a 2-H-C ReLU network by hand in numpy (backpropagation, softmax cross-entropy) on interleaved spiral arms and return its weights (97% on hidden points).
+composer: Fable 5.2
+reviewer: Opus 5.5
 samples: [0]
 sample_expected: false
 time_budget: 60
