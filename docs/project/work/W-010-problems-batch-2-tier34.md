@@ -22,6 +22,6 @@ updated: 2026-12-08
 
 **Steps**: these come before W-009's last tier-1 problem (`kmeans-colors`): v2 first. Start a composer whenever a slot frees (at most 3 agents, reviewers included); review one at a time; quiet verify with `LUNABITAT_WORKER_CAPS=gpu`; `web/scripts/e2e-attempt.mjs` style check through the dev web; commit; PR.
 
-**Done**: `unet-segmentation` composing (2026-12-08).
+**Done**: `unet-segmentation` and `keypoint-heatmaps` composing (2026-12-08).
 
 **2026-12-08, later**: not started. The list was approved before the owner's new rule (ideas from a Fable agent, vetted, then the owner picks); ask the owner whether it stands or goes through the ideas step. The owner kept the list (2026-12-08): compose it as it is, starting when the batch-1 composers free their slots.

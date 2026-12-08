@@ -50,4 +50,4 @@ The shared brief is in the scratchpad (`batch/COMMON.md`), so it is gone after a
 
 **2026-12-08, resumed** at the owner's request: three fresh composers finish `mlp-backprop`, `distance-transform` and `average-precision` (the lost ones could not be resumed). `kmeans-colors` waits.
 
-**Progress**: `average-precision` composed (verify passes), under review; `mlp-backprop` composed (ref 99% against a 95% bar), waiting for review (one reviewer at a time); `distance-transform` composing.
+**Progress**: `average-precision` composed (verify passes), under review; `mlp-backprop` composed (ref 99% against a 95% bar), waiting for review (one reviewer at a time); `distance-transform` composed (a tuned O(H²·W) numpy column scan also passes; for the reviewer to weigh), waiting for review.
