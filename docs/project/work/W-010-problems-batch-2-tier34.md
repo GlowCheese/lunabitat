@@ -23,7 +23,8 @@ updated: 2026-12-08
 **Steps**: these come before W-009's last tier-1 problem (`kmeans-colors`): v2 first. Start a composer whenever a slot frees (at most 3 agents, reviewers included); review one at a time; quiet verify with `LUNABITAT_WORKER_CAPS=gpu`; `web/scripts/e2e-attempt.mjs` style check through the dev web; commit; PR.
 
 **Done**:
-- `keypoint-heatmaps` composed, under review.
-- `unet-segmentation` composed (ref 0.97/0.98 mIoU against 0.93/0.96); waits for review. A no-skip net that pools twice, trained 120 epochs, can reach the 0.96 bar: for the reviewer.
-- `grid-detector` composing (one Fable composer at a time: two at once hit the 5-hour limit).
+- `keypoint-heatmaps` reviewed, fixed and committed (a DeepPose cascade and a hand-made pipeline also pass; the texts say so; making the hand-made route fail would need distractor quads, left for later).
+- `unet-segmentation` reviewed, fixed and committed (a dilated net without pooling, and a wide two-pool net, also pass checkpoint 2; the texts say so; title no longer names U-Net).
+- `grid-detector` composing.
+- Left: `batchnorm-deep-net`, `transfer-learning`, then W-009's `kmeans-colors`.
 - Found while composing: a prepare killed halfway left a cache folder that broke the problem ('File exists'); fixed on `claude/problem-credits`.
