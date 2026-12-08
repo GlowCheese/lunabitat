@@ -10,11 +10,11 @@ samples: [0, 3]
 ---
 The Gaussian kernel is the workhorse of smoothing: it blurs noise while treating every direction the same. Build one.
 
-For an odd `size` and `r = size // 2`, the unnormalised kernel is
+For an odd `size` and $r = \lfloor \texttt{size} / 2 \rfloor$, the unnormalised kernel is
 
-```
-g[i, j] = exp(-((i - r)² + (j - r)²) / (2 σ²))      for i, j in [0, size)
-```
+$$
+g[i, j] = \exp\!\left(-\frac{(i - r)^2 + (j - r)^2}{2\sigma^2}\right) \qquad \text{for } i, j \in [0, \texttt{size})
+$$
 
 Return it **normalised** so that its entries sum to 1.
 
@@ -24,7 +24,7 @@ Return it **normalised** so that its entries sum to 1.
 def solve(size: int, sigma: float) -> np.ndarray
 ```
 
-- `size` is odd, `1 ≤ size ≤ 101`; `0.1 ≤ sigma ≤ 50`.
+- `size` is odd, $1 \le \texttt{size} \le 101$; $0.1 \le \sigma \le 50$.
 - Return a `(size, size)` array.
 
 ## Example

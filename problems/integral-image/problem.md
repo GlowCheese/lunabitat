@@ -13,9 +13,9 @@ The **integral image** (summed-area table) stores, at each position, the sum of 
 
 Build it with one extra row and column of zeros, so that
 
-```
-S[y, x] = sum of image[0:y, 0:x]        for 0 ≤ y ≤ H, 0 ≤ x ≤ W
-```
+$$
+S[y, x] = \sum_{i=0}^{y-1} \sum_{j=0}^{x-1} \texttt{image}[i, j] \qquad \text{for } 0 \le y \le H,\ 0 \le x \le W
+$$
 
 ## Task
 
@@ -23,7 +23,7 @@ S[y, x] = sum of image[0:y, 0:x]        for 0 ≤ y ≤ H, 0 ≤ x ≤ W
 def solve(image: np.ndarray) -> np.ndarray
 ```
 
-- `image` has shape `(H, W)`, values in `[0, 1]`, `1 ≤ H, W ≤ 2048`.
+- `image` has shape `(H, W)`, values in $[0, 1]$, $1 \le H, W \le 2048$.
 - Return the `(H + 1, W + 1)` table.
 
 ## Example

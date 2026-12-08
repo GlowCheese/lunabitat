@@ -9,9 +9,9 @@ gist: Mean filter of any radius in O(HW), averaging only the part of each window
 tolerance: 1e-6
 samples: [0, 8]
 ---
-A box filter replaces each pixel by the mean of the `(2r+1) × (2r+1)` window around it. Near the border, the window is cut by the image edge and the mean is taken **only over the pixels inside the image**.
+A box filter replaces each pixel by the mean of the $(2r+1) \times (2r+1)$ window around it. Near the border, the window is cut by the image edge and the mean is taken **only over the pixels inside the image**.
 
-Summing every window directly costs `O(H · W · r²)`, far too slow for large radii. The **integral image** (2D prefix sums) gives the sum of any rectangle in `O(1)`, so the whole filter runs in `O(H · W)`, whatever `r` is. The same trick powers the Viola–Jones face detector.
+Summing every window directly costs $O(H \cdot W \cdot r^2)$, far too slow for large radii. The **integral image** (2D prefix sums) gives the sum of any rectangle in $O(1)$, so the whole filter runs in $O(H \cdot W)$, whatever $r$ is. The same trick powers the Viola–Jones face detector.
 
 ## Task
 
@@ -19,7 +19,7 @@ Summing every window directly costs `O(H · W · r²)`, far too slow for large r
 def solve(image: np.ndarray, r: int) -> np.ndarray
 ```
 
-- `image` has shape `(H, W)`, values in `[0, 1]`, `1 ≤ H, W ≤ 2000`; `0 ≤ r ≤ 200`.
+- `image` has shape `(H, W)`, values in $[0, 1]$, $1 \le H, W \le 2000$; $0 \le r \le 200$.
 - Return the `(H, W)` filtered image.
 
 ## Example

@@ -24,7 +24,7 @@ Apply it `levels` times and return the final image. (This matches OpenCV's `pyrD
 def solve(image: np.ndarray, levels: int) -> np.ndarray
 ```
 
-- `image` has shape `(H, W)`, real values; `1 ≤ levels ≤ 6`; every image being reduced is at least 3 pixels on each side; `H, W ≤ 2048`.
+- `image` has shape `(H, W)`, real values; $1 \le \texttt{levels} \le 6$; every image being reduced is at least 3 pixels on each side; $H, W \le 2048$.
 - Return the image after `levels` reductions, of shape `(ceil(H / 2^levels), ceil(W / 2^levels))` (rounding up at every level).
 
 ## Example
@@ -37,4 +37,4 @@ solve(image, 1)
 #  [ 4, 12,  4]]
 ```
 
-The centre is `256 · (6/16)²`. The corners are 4 rather than 1 because reflect padding folds the spike back in at the border: count where the mirrored samples land.
+The centre is $256 \cdot (6/16)^2$. The corners are 4 rather than 1 because reflect padding folds the spike back in at the border: count where the mirrored samples land.

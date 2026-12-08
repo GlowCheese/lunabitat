@@ -19,7 +19,7 @@ Pages are light with dark text. Each line is a row of "words" (dark blobs of the
 def solve(pages: np.ndarray) -> np.ndarray
 ```
 
-- `pages` has shape `(B, H, W)`, values in `[0, 1]`, `1 ≤ B ≤ 30`, `300 ≤ H ≤ 800`, `200 ≤ W ≤ 600`.
+- `pages` has shape `(B, H, W)`, values in $[0, 1]$, $1 \le B \le 30$, $300 \le H \le 800$, $200 \le W \le 600$.
 - Return a `(B,)` integer array: the number of text lines on each page (2 to 30).
 
 ## Judging
