@@ -628,10 +628,14 @@ def verify(slugs: list[str]) -> bool:
     """Every checkpoint: the reference must AC, each wrong/ solution must get the verdict its name
     starts with. A checkpoint needing what this machine lacks (e.g. a GPU) is skipped, not failed.
     For a predictions checkpoint, ref.py and wrong/*.py are code whose output is graded as the file.
-    Every problem must also have a gist and skills from the syllabus (judge/catalog.py)."""
+    Every problem must also have a gist and skills from the syllabus, and frontmatter that stays
+    valid YAML, as GitHub renders it (judge/catalog.py)."""
     problems = list_problems()
     slugs = slugs or [p["slug"] for p in problems]
     errors = catalog.check([p for p in problems if p["slug"] in slugs], SYLLABUS)
+    for slug in slugs:
+        for f in [PROBLEMS / slug / "problem.md", *(d / "checkpoint.md" for d in checkpoint_dirs(slug))]:
+            errors += catalog.unsafe_frontmatter(f, str(f.relative_to(PROBLEMS)))
     for e in errors:
         print(f"catalog: {e}")
     ok = not errors
