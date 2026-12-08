@@ -17,7 +17,7 @@ Each picture is 96×96 and grey, and shows one **card** lying on a desk: a brigh
 
 The keypoints are the card's four **corners**:
 
-- A corner is a point `(x, y)`: `x` runs along the columns and `y` along the rows, in pixels. The centre of the top-left pixel is `(0, 0)`, and a corner is rarely at a pixel centre: `(17.31, 40.85)` is a corner.
+- A corner is a point $(x, y)$: $x$ runs along the columns and $y$ along the rows, in pixels. The centre of the top-left pixel is $(0, 0)$, and a corner is rarely at a pixel centre: $(17.31, 40.85)$ is a corner.
 - The corners come in the order **top-left, top-right, bottom-right, bottom-left** of the card itself. The card is never turned by more than 25°, so its top-left corner is also the one you would call top-left in the picture.
 - Every corner is at least 3 pixels inside the picture, and no stray stroke comes within 3 pixels of one.
 
@@ -28,6 +28,6 @@ There are two checkpoints. In each you train a network in PyTorch inside `solve`
 1. **Checkpoint 1**: a CNN that outputs the eight coordinates.
 2. **Checkpoint 2**: a second network for new pictures of the same kind.
 
-A corner counts as found when your point is within `r` pixels of the true one, and a test passes when a large enough share of its 2000 corners are found. Papers call this measure **PCK**, the percentage of correct keypoints. Each checkpoint names its `r` and its share.
+A corner counts as found when your point is within $r$ pixels of the true one, and a test passes when a large enough share of its 2000 corners are found. Papers call this measure **PCK**, the percentage of correct keypoints. Each checkpoint names its $r$ and its share.
 
 The second checkpoint opens once the first is accepted. Between them and at the end, a page or two look back at what you have just built: where it errs, and why the networks in the papers end the way they do.

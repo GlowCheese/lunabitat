@@ -18,9 +18,9 @@ The classic design that does both is an **encoder-decoder**:
 
 - the **encoder** is the body of a classifier (`linear-to-cnn`): blocks of convolutions with a 2×2 max pool between them. Every pool halves the map, 64 → 32 → 16 → 8, so the convolutions after it see twice as far for a quarter of the work. The number of channels grows on the way down;
 - the **decoder** climbs back: double the side of the map (`nn.Upsample`, or a transposed convolution), convolve, and again, 8 → 16 → 32 → 64;
-- a last 1×1 convolution turns the channels of each pixel into `K` class scores.
+- a last 1×1 convolution turns the channels of each pixel into $K$ class scores.
 
-Training is classification at every pixel: the loss is the cross-entropy between a pixel's `K` scores and its true class, averaged over all the pixels of the batch. The predicted class of a pixel is the one with the highest score.
+Training is classification at every pixel: the loss is the cross-entropy between a pixel's $K$ scores and its true class, averaged over all the pixels of the batch. The predicted class of a pixel is the one with the highest score.
 
 ## Task
 
@@ -29,7 +29,7 @@ def solve(train_images: np.ndarray, train_masks: np.ndarray, test_images: np.nda
 ```
 
 - `train_images` has shape `(800, 64, 64)`, dtype `uint8`: 800 scenes.
-- `train_masks` has shape `(800, 64, 64)`, dtype `uint8`: the class of every pixel. `0` is background, `1` disc, `2` square, `3` star, so `K = 4`.
+- `train_masks` has shape `(800, 64, 64)`, dtype `uint8`: the class of every pixel. `0` is background, `1` disc, `2` square, `3` star, so $K = 4$.
 - `test_images` has shape `(200, 64, 64)`, dtype `uint8`: scenes made the same way.
 - Train a network inside `solve` and return an integer array of shape `(200, 64, 64)`: the class of every pixel of every test scene.
 
@@ -39,11 +39,11 @@ numpy and PyTorch (`torch`, without torchvision) are available. The judge has an
 
 ## Judging
 
-For each class `c`, over the 200 test scenes of a test taken together:
+For each class $c$, over the 200 test scenes of a test taken together:
 
-```
-IoU_c = (pixels where yours and the truth both say c) / (pixels where either says c)
-```
+$$
+\mathrm{IoU}_c = \frac{\text{pixels where yours and the truth both say } c}{\text{pixels where either says } c}
+$$
 
 A test passes when the **mean of the four IoUs is at least 0.93**. (A class that appears in neither yours nor the truth would count as 1; with 200 scenes that does not happen.) The result page shows each test's mean IoU in thousandths, as if it were a count: 0.957 appears as 957/1000 "right" (it is not a count of pixels), and the three tests together as, say, 2871/3000.
 

@@ -42,7 +42,7 @@ So keep the encoder as it is, three pools and all. The exact "where" was never m
 def solve(train_images: np.ndarray, train_masks: np.ndarray, test_images: np.ndarray) -> np.ndarray
 ```
 
-- `train_images` has shape `(800, 64, 64)`, dtype `uint8`; `train_masks` has shape `(800, 64, 64)`, dtype `uint8`: classes `0` background, `1` disc, `2` square, `3` star, `4` wire, `5` speck, so `K = 6`.
+- `train_images` has shape `(800, 64, 64)`, dtype `uint8`; `train_masks` has shape `(800, 64, 64)`, dtype `uint8`: classes `0` background, `1` disc, `2` square, `3` star, `4` wire, `5` speck, so $K = 6$.
 - `test_images` has shape `(200, 64, 64)`, dtype `uint8`, made the same way.
 - Train a network inside `solve` and return an integer array of shape `(200, 64, 64)`: the class of every pixel of every test scene.
 

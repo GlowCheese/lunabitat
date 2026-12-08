@@ -9,7 +9,7 @@ Take the reference of checkpoint 1 and keep its five convolutions exactly as the
 - with the linear layers: a median error of 2.1 pixels, 4% of the corners within half a pixel;
 - with heatmaps and a soft-argmax: a median error of 0.38 pixels, 66% within half a pixel.
 
-The convolutions were never the problem. They knew where the corners were all along, to a fraction of a cell, and the linear layers could not get it out of them in one step. Regression can also get there in two steps: crop a small window around the first guess and regress again inside it. Inside the window the corner is always near the same place, so the linear layers have little left to learn about places. That is DeepPose's cascade, and it passes this bar too. A soft-argmax has nothing to learn about places: the position of a cell is its index, the `i` and `j` of the formula.
+The convolutions were never the problem. They knew where the corners were all along, to a fraction of a cell, and the linear layers could not get it out of them in one step. Regression can also get there in two steps: crop a small window around the first guess and regress again inside it. Inside the window the corner is always near the same place, so the linear layers have little left to learn about places. That is DeepPose's cascade, and it passes this bar too. A soft-argmax has nothing to learn about places: the position of a cell is its index, the $i$ and $j$ of the formula.
 
 ### Move the card, and the answer moves
 
@@ -35,7 +35,7 @@ Take the reference's network one step further up, to heatmaps as fine as the pic
 
 It is within one pixel nearly every time, and that is not enough: even a hard argmax that always picked the nearest pixel would find only 78.5%. Plotted the way the result page plots errors, they spread over a square one pixel wide instead of gathering at its centre.
 
-The soft-argmax reads the whole map: a corner a third of the way from one cell to the next can show as two cells sharing the weight two to one. And because it can be differentiated, nobody has to decide what a good heatmap looks like. The loss is the distance in pixels, and the network shapes its map to make that small. Draw `p` for a few test pictures: it is often not a tidy blob.
+The soft-argmax reads the whole map: a corner a third of the way from one cell to the next can show as two cells sharing the weight two to one. And because it can be differentiated, nobody has to decide what a good heatmap looks like. The loss is the distance in pixels, and the network shapes its map to make that small. Draw $p$ for a few test pictures: it is often not a tidy blob.
 
 The older recipe does decide. It paints a small Gaussian blob on every keypoint and trains the network to reproduce the painting, with a squared error between the two maps, and then takes the peak. On these pictures, at full resolution, that puts 54% of the corners within half a pixel.
 
@@ -60,4 +60,4 @@ But a cell must also see far, to tell the card's corner from a pen's end and the
 - **Integral Human Pose Regression** (2018) is the soft-argmax by another name: the "integral" is the mean position under the softmax.
 - **CornerNet** and **CenterNet** (2018, 2019) find objects as keypoints: a heatmap of box corners or of centres, peaks instead of a mean because there are many objects, and a small regressed offset in every cell to undo the stride.
 
-When a paper's network ends in K maps instead of 2K numbers, you now know what that buys: an answer that stays where the evidence is, learnt once for every position, as fine as the map.
+When a paper's network ends in $K$ maps instead of $2K$ numbers, you now know what that buys: an answer that stays where the evidence is, learnt once for every position, as fine as the map.

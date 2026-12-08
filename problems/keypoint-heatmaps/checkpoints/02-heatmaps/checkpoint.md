@@ -32,16 +32,19 @@ The last feature map of your network was already a map of the picture. A feature
 
 Spare them the work. Let the output be a map as well: one per corner, high where the corner is and low everywhere else. Such a map is called a **heatmap**. A 1×1 convolution turns the last feature maps into four heatmaps, and the network is convolutions from end to end.
 
-What remains is reading a position off a heatmap `h` with `H` rows and `W` columns. The cell with the largest value is only a whole cell. The **soft-argmax** uses the whole map:
+What remains is reading a position off a heatmap $h$ with $H$ rows and $W$ columns. The cell with the largest value is only a whole cell. The **soft-argmax** uses the whole map:
 
-```
-p[i, j] = exp(h[i, j]) / Σ exp(h)          a softmax over all H·W cells of the one map
-x̂ = Σ p[i, j] · j         ŷ = Σ p[i, j] · i         both sums over all cells
-```
+$$
+p[i, j] = \frac{\exp(h[i, j])}{\sum_{k, l} \exp(h[k, l])} \qquad \text{a softmax over all } H \cdot W \text{ cells of the one map}
+$$
 
-`p` is a probability for every cell (`i` is the row, `j` the column) and `(x̂, ŷ)` is the mean position under it, which is rarely a pair of whole numbers. Every step can be differentiated, so the loss may compare `(x̂, ŷ)` with the true corner directly, and its gradient reaches every cell of the heatmap.
+$$
+\hat{x} = \sum_{i, j} p[i, j] \cdot j \qquad \hat{y} = \sum_{i, j} p[i, j] \cdot i \qquad \text{both sums over all cells}
+$$
 
-A heatmap may be coarser than the picture, when the network has pooled on the way. Cell `j` of a map at stride `s` covers the pixels `s·j … s·j + s − 1`, so its centre is at the pixel coordinate `s·j + (s − 1)/2`.
+$p$ is a probability for every cell ($i$ is the row, $j$ the column) and $(\hat{x}, \hat{y})$ is the mean position under it, which is rarely a pair of whole numbers. Every step can be differentiated, so the loss may compare $(\hat{x}, \hat{y})$ with the true corner directly, and its gradient reaches every cell of the heatmap.
+
+A heatmap may be coarser than the picture, when the network has pooled on the way. Cell $j$ of a map at stride $s$ covers the pixels $s \cdot j \ldots s \cdot j + s - 1$, so its centre is at the pixel coordinate $s \cdot j + (s - 1)/2$.
 
 ## Task
 
@@ -66,7 +69,7 @@ Training on a GPU is not exactly repeatable: the same code scores up to a percen
 
 ## Example
 
-A 3×3 heatmap, small enough to do by hand. Take `h = log(w)` with
+A 3×3 heatmap, small enough to do by hand. Take $h = \log(w)$ with
 
 ```
 w = [[1, 1, 1],
@@ -74,20 +77,20 @@ w = [[1, 1, 1],
      [1, 1, 1]]
 ```
 
-The softmax of `h` is `p = w / 13`. The columns of `p` sum to `3/13, 6/13, 4/13` and the rows to `3/13, 7/13, 3/13`, so
+The softmax of $h$ is $p = w / 13$. The columns of $p$ sum to $3/13, 6/13, 4/13$ and the rows to $3/13, 7/13, 3/13$, so
 
-```
-x̂ = (0·3 + 1·6 + 2·4) / 13 = 1.0769        ŷ = (0·3 + 1·7 + 2·3) / 13 = 1.0
-```
+$$
+\hat{x} = \frac{0 \cdot 3 + 1 \cdot 6 + 2 \cdot 4}{13} = 1.0769 \qquad \hat{y} = \frac{0 \cdot 3 + 1 \cdot 7 + 2 \cdot 3}{13} = 1.0
+$$
 
-The largest cell is row 1, column 1. The soft-argmax answers a little to the right of its centre, because the cell on its right is heavier than the cell on its left. If this were a heatmap at stride 2, the point in the picture would be `(2 · 1.0769 + 0.5, 2 · 1.0 + 0.5) = (2.654, 2.5)`.
+The largest cell is row 1, column 1. The soft-argmax answers a little to the right of its centre, because the cell on its right is heavier than the cell on its left. If this were a heatmap at stride 2, the point in the picture would be $(2 \cdot 1.0769 + 0.5, 2 \cdot 1.0 + 0.5) = (2.654, 2.5)$.
 
 ## Note
 
-- A hard argmax cannot pass, however good the heatmap. A whole pixel is within half a pixel of the true corner only when the corner lies in the circle of radius 0.5 around the pixel's centre, and that circle is π/4 = 78.5% of the pixel.
+- A hard argmax cannot pass, however good the heatmap. A whole pixel is within half a pixel of the true corner only when the corner lies in the circle of radius 0.5 around the pixel's centre, and that circle is $\pi/4$ = 78.5% of the pixel.
 - How fine does the heatmap have to be? The soft-argmax can place a point between cells, but only as well as the values of the cells allow. Swap the linear layers of checkpoint 1 for a 1×1 convolution and a soft-argmax over its 12×12 map: far better than before, and still far from the bar. A heatmap at half the resolution of the picture is fine enough.
 - Yet a cell must also see far. Whether a corner belongs to the card or to a pen, and whether it is the top-left or the top-right one, is decided by what lies around it. Pooling gives a cell a wide view and a coarse map. You can have both: after pooling, upsample again, and before the next convolution join each upsampled map with the map of the same size from the way down, along the channels.
-- The softmax runs over the cells of each map separately: `p` must sum to 1 for every picture and every corner. Run it along the wrong axis and nothing fails, the points are just wrong.
+- The softmax runs over the cells of each map separately: $p$ must sum to 1 for every picture and every corner. Run it along the wrong axis and nothing fails, the points are just wrong.
 - 1000 pictures are not many. A mirrored card is still a card, but its top-left corner has become its top-right one.
 - The reference takes about 17 seconds per test on an idle GPU and finds about 93% of the corners.
 - Compare the soft-argmax's point with the true corner by an L1 loss, in pixels. A squared error pushes a corner less the closer it gets, and its push fades just where this bar begins: the reference trained that way finds about three corners in four.
