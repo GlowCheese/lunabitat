@@ -25,6 +25,8 @@ updated: 2026-12-08
 **Done**:
 - `keypoint-heatmaps` reviewed, fixed and committed (a DeepPose cascade and a hand-made pipeline also pass; the texts say so; making the hand-made route fail would need distractor quads, left for later).
 - `unet-segmentation` reviewed, fixed and committed (a dilated net without pooling, and a wide two-pool net, also pass checkpoint 2; the texts say so; title no longer names U-Net).
-- `grid-detector` composing.
-- Left: `batchnorm-deep-net`, `transfer-learning`, then W-009's `kmeans-colors`.
+- `grid-detector` reviewed, fixed and committed (3 checkpoints: one box on the GPU, decoding raw grid output in numpy, training the grid detector; mean mAP@0.5/0.75 ≥ 0.85). A box from the global pool also passes checkpoint 1, and a hand-made blob pipeline passes checkpoint 3; the texts say so. Title is now "Boxes Around Glyphs".
+- At landing (rebased on main): make `verify` reject a `def solve(` signature wrapped over two lines; the web's `signatureOf` reads one line only, and the starter file then breaks (grid-detector had it).
+- `batchnorm-deep-net` composing.
+- Left: `transfer-learning`, then W-009's `kmeans-colors`.
 - Found while composing: a prepare killed halfway left a cache folder that broke the problem ('File exists'); fixed on `claude/problem-credits`.
