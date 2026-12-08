@@ -4,7 +4,7 @@ kind: work
 title: Problem batch 2 (tiers 3–4 for v2)
 summary: Five training problems that each show why a modern design exists (skip connections, heatmaps, one-stage detection, normalisation, transfer), written once batch 1 is done.
 level: tech
-status: blocked
+status: active
 links: [v2, D-011, D-014, M-007, W-005]
 updated: 2026-12-08
 ---
@@ -24,4 +24,4 @@ updated: 2026-12-08
 
 **Done**: —
 
-**2026-12-08, later**: not started. The list was approved before the owner's new rule (ideas from a Fable agent, vetted, then the owner picks); ask the owner whether it stands or goes through the ideas step.
+**2026-12-08, later**: not started. The list was approved before the owner's new rule (ideas from a Fable agent, vetted, then the owner picks); ask the owner whether it stands or goes through the ideas step. The owner kept the list (2026-12-08): compose it as it is, starting when the batch-1 composers free their slots.
