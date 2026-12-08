@@ -12,7 +12,7 @@ samples: [0, 8]
 ---
 **Max pooling** shrinks a feature map by keeping the strongest response in each window. It is how classic CNNs gain a little translation invariance and cut computation.
 
-With window size `k` and stride `s`, output pixel `(i, j)` is the maximum of `x[i·s : i·s + k, j·s : j·s + k]`. Only windows that fit entirely inside the input are used, so the output has `(H − k) // s + 1` rows and `(W − k) // s + 1` columns.
+With window size $k$ and stride $s$, output pixel $(i, j)$ is the maximum of `x[i·s : i·s + k, j·s : j·s + k]`. Only windows that fit entirely inside the input are used, so the output has $\lfloor (H - k) / s \rfloor + 1$ rows and $\lfloor (W - k) / s \rfloor + 1$ columns.
 
 ## Task
 
@@ -20,7 +20,7 @@ With window size `k` and stride `s`, output pixel `(i, j)` is the maximum of `x[
 def solve(x: np.ndarray, k: int, s: int) -> np.ndarray
 ```
 
-- `x` has shape `(H, W)`, real values, `1 ≤ H, W ≤ 2048`; `1 ≤ k ≤ min(H, W)`, `1 ≤ s ≤ 8`.
+- `x` has shape `(H, W)`, real values, $1 \le H, W \le 2048$; $1 \le k \le \min(H, W)$, $1 \le s \le 8$.
 - Return the pooled array.
 
 ## Example
@@ -36,4 +36,4 @@ solve(x, 2, 1)   # [[6, 7, 8],
 
 ## Note
 
-Loop over the `k × k` offsets inside the window, not over the output pixels: each offset is one strided slice `x[dy : dy + s·oh : s, dx : dx + s·ow : s]`, and the answer is their element-wise maximum.
+Loop over the $k \times k$ offsets inside the window, not over the output pixels: each offset is one strided slice `x[dy : dy + s·oh : s, dx : dx + s·ow : s]`, and the answer is their element-wise maximum.

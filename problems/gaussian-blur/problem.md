@@ -10,9 +10,9 @@ composer: Opus 5.5
 tolerance: 1e-6
 samples: [0, 7]
 ---
-Blur an image with a Gaussian of standard deviation `σ`, the way real libraries do it: as **two 1D passes**, first along rows, then along columns.
+Blur an image with a Gaussian of standard deviation $\sigma$, the way real libraries do it: as **two 1D passes**, first along rows, then along columns.
 
-- Radius `r = ceil(3σ)`, so the 1D kernel has `2r + 1` taps: `k[i] = exp(-(i - r)² / (2σ²))`, normalised to sum to 1.
+- Radius $r = \lceil 3\sigma \rceil$, so the 1D kernel has $2r + 1$ taps: $k[i] = \exp\!\left(-(i - r)^2 / (2\sigma^2)\right)$, normalised to sum to 1.
 - Borders use **reflect** padding without repeating the edge pixel (`dcba|abcd|dcba`… is wrong; `dcb|abcd|cba` is right). This is numpy's `mode="reflect"` and OpenCV's default `BORDER_REFLECT_101`.
 
 ## Task
@@ -21,7 +21,7 @@ Blur an image with a Gaussian of standard deviation `σ`, the way real libraries
 def solve(image: np.ndarray, sigma: float) -> np.ndarray
 ```
 
-- `image` has shape `(H, W)`, real values; `0.3 ≤ σ ≤ 10`; `ceil(3σ) < min(H, W)` and `H, W ≤ 1024`.
+- `image` has shape `(H, W)`, real values; $0.3 \le \sigma \le 10$; $\lceil 3\sigma \rceil < \min(H, W)$ and $H, W \le 1024$.
 - Return the `(H, W)` blurred image.
 
 ## Example
@@ -34,4 +34,4 @@ out[2]                             # ≈ [0.0004, 0.0837, 0.6187, 0.0837, 0.0004
 
 ## Note
 
-A full 2D convolution with a `(2r+1)²` kernel costs `(2r+1)²` multiply-adds per pixel; two 1D passes cost `2(2r+1)`. For `σ = 10` that is 3721 against 122: the 2D version will not fit in the time limit.
+A full 2D convolution with a $(2r+1)^2$ kernel costs $(2r+1)^2$ multiply-adds per pixel; two 1D passes cost $2(2r+1)$. For $\sigma = 10$ that is 3721 against 122: the 2D version will not fit in the time limit.

@@ -10,13 +10,13 @@ tolerance: 1e-6
 tables: [points, K, R, expected]
 samples: [0, 1]
 ---
-Every 3D vision method starts from the pinhole model: a world point `X` is moved into the camera frame by a rotation `R` and translation `t`, then projected through the intrinsic matrix `K`:
+Every 3D vision method starts from the pinhole model: a world point $X$ is moved into the camera frame by a rotation $R$ and translation $t$, then projected through the intrinsic matrix $K$:
 
-```
-[u', v', w']ᵀ = K (R X + t)          pixel = (u'/w', v'/w')
-```
+$$
+[u', v', w']^\top = K (R X + t) \qquad \text{pixel} = \left(\frac{u'}{w'}, \frac{v'}{w'}\right)
+$$
 
-`K = [[fx, s, cx], [0, fy, cy], [0, 0, 1]]` holds the focal lengths, skew and principal point.
+$K = \begin{bmatrix} f_x & s & c_x \\ 0 & f_y & c_y \\ 0 & 0 & 1 \end{bmatrix}$ holds the focal lengths, skew and principal point.
 
 ## Task
 
@@ -24,9 +24,9 @@ Every 3D vision method starts from the pinhole model: a world point `X` is moved
 def solve(points: np.ndarray, K: np.ndarray, R: np.ndarray, t: np.ndarray) -> np.ndarray
 ```
 
-- `points` has shape `(N, 3)`, `1 ≤ N ≤ 1 000 000`; `K`, `R` are `(3, 3)` (`R` is a rotation), `t` is `(3,)`.
-- Every point lies in front of the camera (`w' > 0`).
-- Return an `(N, 2)` array of pixel coordinates `(u, v)`.
+- `points` has shape `(N, 3)`, $1 \le N \le 1\,000\,000$; `K`, `R` are `(3, 3)` (`R` is a rotation), `t` is `(3,)`.
+- Every point lies in front of the camera ($w' > 0$).
+- Return an `(N, 2)` array of pixel coordinates $(u, v)$.
 
 ## Example
 
@@ -38,4 +38,4 @@ solve(np.array([[0, 0, 5], [1, 2, 10]], float), K, np.eye(3), np.zeros(3))
 
 ## Note
 
-With `points` stored as rows, `R X` for all points at once is `points @ R.T`.
+With `points` stored as rows, $R X$ for all points at once is `points @ R.T`.

@@ -20,7 +20,7 @@ No machine learning needed: a couple of hand-made shape features separate the th
 def solve(masks: np.ndarray) -> np.ndarray
 ```
 
-- `masks` has shape `(B, H, W)`, dtype `bool`, one shape per image, `1 ≤ B ≤ 200`, `64 ≤ H, W ≤ 256`. Shapes are at least 20 pixels across.
+- `masks` has shape `(B, H, W)`, dtype `bool`, one shape per image, $1 \le B \le 200$, $64 \le H, W \le 256$. Shapes are at least 20 pixels across.
 - Return a `(B,)` integer array of class ids.
 
 ## Judging

@@ -12,11 +12,11 @@ samples: [0, 6]
 ---
 A corner is a spot where the image changes strongly in **two** directions. The Harris detector measures this with the structure tensor of the gradients around each pixel.
 
-1. Compute `Ix`, `Iy` with the Sobel kernels exactly as in `sobel-magnitude` (cross-correlation, replicate padding).
-2. Sum `Ix²`, `Iy²` and `Ix·Iy` over the 3×3 window around each pixel; window positions outside the image contribute 0. Call the sums `Sxx`, `Syy`, `Sxy`.
-3. The response is `R = Sxx·Syy − Sxy² − k·(Sxx + Syy)²`.
+1. Compute $I_x$, $I_y$ with the Sobel kernels exactly as in `sobel-magnitude` (cross-correlation, replicate padding).
+2. Sum $I_x^2$, $I_y^2$ and $I_x \cdot I_y$ over the 3×3 window around each pixel; window positions outside the image contribute 0. Call the sums $S_{xx}$, $S_{yy}$, $S_{xy}$.
+3. The response is $R = S_{xx} \cdot S_{yy} - S_{xy}^2 - k \cdot (S_{xx} + S_{yy})^2$.
 
-Corners give large positive `R`, edges negative `R`, flat regions `R ≈ 0`.
+Corners give large positive $R$, edges negative $R$, flat regions $R \approx 0$.
 
 ## Task
 
@@ -24,8 +24,8 @@ Corners give large positive `R`, edges negative `R`, flat regions `R ≈ 0`.
 def solve(image: np.ndarray, k: float) -> np.ndarray
 ```
 
-- `image` has shape `(H, W)`, values in `[0, 1]`, `1 ≤ H, W ≤ 1024`; `0.04 ≤ k ≤ 0.06`.
-- Return the `(H, W)` response `R`.
+- `image` has shape `(H, W)`, values in $[0, 1]$, $1 \le H, W \le 1024$; $0.04 \le k \le 0.06$.
+- Return the `(H, W)` response $R$.
 
 ## Example
 
@@ -37,4 +37,4 @@ np.unravel_index(R.argmax(), R.shape)             # near (3, 3)
 
 ## Note
 
-The window sum is what makes this a corner detector rather than an edge detector: at a single pixel, `Ix²·Iy² − (Ix·Iy)²` is always exactly 0.
+The window sum is what makes this a corner detector rather than an edge detector: at a single pixel, $I_x^2 \cdot I_y^2 - (I_x \cdot I_y)^2$ is always exactly 0.

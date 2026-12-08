@@ -19,7 +19,7 @@ The standard greedy algorithm:
 3. Remove every remaining box whose IoU with the kept box is **strictly greater** than `iou_threshold`.
 4. Repeat from step 2 until no boxes are left.
 
-Boxes are `[x1, y1, x2, y2]`; IoU is defined as in `box-iou` (zero-area union gives IoU 0).
+Boxes are $[x_1, y_1, x_2, y_2]$; IoU is defined as in `box-iou` (zero-area union gives IoU 0).
 
 ## Task
 
@@ -27,7 +27,7 @@ Boxes are `[x1, y1, x2, y2]`; IoU is defined as in `box-iou` (zero-area union gi
 def solve(boxes: np.ndarray, scores: np.ndarray, iou_threshold: float) -> np.ndarray
 ```
 
-- `boxes` has shape `(N, 4)`, `scores` has shape `(N,)`, `1 ≤ N ≤ 3000`, `0 ≤ iou_threshold ≤ 1`.
+- `boxes` has shape `(N, 4)`, `scores` has shape `(N,)`, $1 \le N \le 3000$, $0 \le \texttt{iou\_threshold} \le 1$.
 - Return an integer array with the **indices** of the kept boxes, in the order they were kept (descending score).
 
 ## Example

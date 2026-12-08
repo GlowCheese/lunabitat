@@ -19,8 +19,8 @@ Split each of the three channels into `bins` equal ranges and count the pixels i
 def solve(image: np.ndarray, bins: int) -> np.ndarray
 ```
 
-- `image` has shape `(H, W, 3)`, dtype `uint8`, `1 ≤ H, W ≤ 2048`; `1 ≤ bins ≤ 256`.
-- Return a `(3, bins)` integer array: row `c` is the histogram of channel `c`.
+- `image` has shape `(H, W, 3)`, dtype `uint8`, $1 \le H, W \le 2048$; $1 \le \texttt{bins} \le 256$.
+- Return a `(3, bins)` integer array: row $c$ is the histogram of channel $c$.
 
 ## Example
 
