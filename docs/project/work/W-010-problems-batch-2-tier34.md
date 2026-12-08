@@ -27,6 +27,7 @@ updated: 2026-12-08
 - `unet-segmentation` reviewed, fixed and committed (a dilated net without pooling, and a wide two-pool net, also pass checkpoint 2; the texts say so; title no longer names U-Net).
 - `grid-detector` reviewed, fixed and committed (3 checkpoints: one box on the GPU, decoding raw grid output in numpy, training the grid detector; mean mAP@0.5/0.75 ≥ 0.85). A box from the global pool also passes checkpoint 1, and a hand-made blob pipeline passes checkpoint 3; the texts say so. Title is now "Boxes Around Glyphs".
 - At landing (rebased on main): make `verify` reject a `def solve(` signature wrapped over two lines; the web's `signatureOf` reads one line only, and the starter file then breaks (grid-detector had it).
-- `batchnorm-deep-net` composing.
-- Left: `transfer-learning`, then W-009's `kmeans-colors`.
+- `batchnorm-deep-net` composed (numpy BN forward/backward; a fixed 20-layer plain net handed in as weights, BN folded into scale and shift, 97%). "No normalisation fails" does not hold: He init, an identity start and a padded shallow net also pass; the texts say so. Reviewed, fixed and committed (run counts softened: they move by one or two per batch of nine runs).
+- `transfer-learning` composing (backbone weights shipped as an .npz in the problem folder).
+- Left: W-009's `kmeans-colors`.
 - Found while composing: a prepare killed halfway left a cache folder that broke the problem ('File exists'); fixed on `claude/problem-credits`.
