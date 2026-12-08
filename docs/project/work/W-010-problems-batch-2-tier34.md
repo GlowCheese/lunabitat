@@ -22,6 +22,8 @@ updated: 2026-12-08
 
 **Steps**: these come before W-009's last tier-1 problem (`kmeans-colors`): v2 first. Start a composer whenever a slot frees (at most 3 agents, reviewers included); review one at a time; quiet verify with `LUNABITAT_WORKER_CAPS=gpu`; `web/scripts/e2e-attempt.mjs` style check through the dev web; commit; PR.
 
-**Done**: `keypoint-heatmaps` composed (ref 97%/94% against 85% bars; GPU verify 13–20 min on a shared GPU), under review. `unet-segmentation` composing. Two Fable composers at once hit the 5-hour usage limit, so the next composer (`grid-detector`) starts when `unet-segmentation` is done.
-
-**2026-12-08, later**: not started. The list was approved before the owner's new rule (ideas from a Fable agent, vetted, then the owner picks); ask the owner whether it stands or goes through the ideas step. The owner kept the list (2026-12-08): compose it as it is, starting when the batch-1 composers free their slots.
+**Done**:
+- `keypoint-heatmaps` composed, under review.
+- `unet-segmentation` composed (ref 0.97/0.98 mIoU against 0.93/0.96); waits for review. A no-skip net that pools twice, trained 120 epochs, can reach the 0.96 bar: for the reviewer.
+- `grid-detector` composing (one Fable composer at a time: two at once hit the 5-hour limit).
+- Found while composing: a prepare killed halfway left a cache folder that broke the problem ('File exists'); fixed on `claude/problem-credits`.
