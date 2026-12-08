@@ -14,7 +14,9 @@
 A problem lives in problems/<slug>/:
     problem.md   frontmatter + statement (markdown); the frontmatter holds title, tier, rating, tags,
                  similar, `skills: [id, ...]` (ids from problems/SYLLABUS.md) and `gist:` (one line:
-                 what the problem computes), which verify requires (judge/catalog.py, D-013)
+                 what the problem computes), which verify requires (judge/catalog.py, D-013), plus
+                 `composer:` (the model that wrote it, required) and `reviewer:` (the one that
+                 reviewed it, once a review was applied), shown on the problem page
     gen.py       tests() -> list of dicts of keyword arguments (numpy arrays or scalars), seeded;
                  keys starting with "_" are hidden ground truth: passed to check.py, never to the solution
     ref.py       the reference solution
@@ -246,6 +248,8 @@ def _prepare(problem: dict) -> tuple[Path, int, list[float]]:
         return folder, meta["n"], meta["times"]
 
     _clear_versions(problem["key"], folder.name, inputs=False)
+    # A prepare killed halfway (a restart, a power cut) leaves this folder without ref.json: start over.
+    shutil.rmtree(folder, ignore_errors=True)
     folder.mkdir(parents=True)
     tests = _write_tests(problem, folder)
 
@@ -310,6 +314,7 @@ def prepare_inputs(problem: dict) -> tuple[Path, int]:
     with _locked(problem["key"]):
         if not (folder / "inputs.json").is_file():
             _clear_versions(problem["key"], folder.name, inputs=True)
+            shutil.rmtree(folder, ignore_errors=True)  # left half-written by an interrupted run
             folder.mkdir(parents=True)
             (folder / "inputs.json").write_text(json.dumps({"n": len(_write_tests(problem, folder))}))
     return folder, json.loads((folder / "inputs.json").read_text())["n"]
@@ -628,10 +633,14 @@ def verify(slugs: list[str]) -> bool:
     """Every checkpoint: the reference must AC, each wrong/ solution must get the verdict its name
     starts with. A checkpoint needing what this machine lacks (e.g. a GPU) is skipped, not failed.
     For a predictions checkpoint, ref.py and wrong/*.py are code whose output is graded as the file.
-    Every problem must also have a gist and skills from the syllabus (judge/catalog.py)."""
+    Every problem must also have a gist and skills from the syllabus, and frontmatter that stays
+    valid YAML, as GitHub renders it (judge/catalog.py)."""
     problems = list_problems()
     slugs = slugs or [p["slug"] for p in problems]
     errors = catalog.check([p for p in problems if p["slug"] in slugs], SYLLABUS)
+    for slug in slugs:
+        for f in [PROBLEMS / slug / "problem.md", *(d / "checkpoint.md" for d in checkpoint_dirs(slug))]:
+            errors += catalog.unsafe_frontmatter(f, str(f.relative_to(PROBLEMS)))
     for e in errors:
         print(f"catalog: {e}")
     ok = not errors

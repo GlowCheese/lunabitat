@@ -5,13 +5,14 @@ rating: 1500
 tags: [segmentation, graphs, bfs]
 skills: [connected-components]
 gist: Label the 4-connected components of a binary mask, numbered by first pixel in raster order.
+composer: Opus 5.5
 label_maps: [expected]
 samples: [0, 9]
 ---
 After thresholding, the next step is almost always "find the separate blobs". Label every **4-connected** component of foreground pixels: two foreground pixels are connected if they share an edge (up, down, left, right), not just a corner.
 
 - Background pixels get label 0.
-- Components get labels `1, 2, …, K` in the order their **first pixel** appears in raster order (row by row, left to right).
+- Components get labels $1, 2, \dots, K$ in the order their **first pixel** appears in raster order (row by row, left to right).
 
 ## Task
 
@@ -19,7 +20,7 @@ After thresholding, the next step is almost always "find the separate blobs". La
 def solve(mask: np.ndarray) -> np.ndarray
 ```
 
-- `mask` has shape `(H, W)`, dtype `bool`, `1 ≤ H, W ≤ 512`.
+- `mask` has shape `(H, W)`, dtype `bool`, $1 \le H, W \le 512$.
 - Return an `(H, W)` integer array of labels.
 
 ## Example

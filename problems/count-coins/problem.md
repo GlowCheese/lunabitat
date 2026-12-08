@@ -7,6 +7,7 @@ tags: [pipeline, segmentation, thresholding, connected-components]
 similar: [otsu-threshold, connected-components]
 skills: [foreground-mask, connected-components, noise-rejection]
 gist: Count bright coins on an unevenly lit table with noise and small crumbs.
+composer: Opus 5.5
 samples: [0]
 ---
 A camera looks down at a table with some coins on it. Count them.
@@ -19,7 +20,7 @@ Each image shows bright, round, non-overlapping coins on a darker table. The lig
 def solve(images: np.ndarray) -> np.ndarray
 ```
 
-- `images` has shape `(B, H, W)`, values in `[0, 1]`, `1 ≤ B ≤ 40`, `128 ≤ H, W ≤ 512`.
+- `images` has shape `(B, H, W)`, values in $[0, 1]$, $1 \le B \le 40$, $128 \le H, W \le 512$.
 - Return a `(B,)` integer array: the number of coins in each image (0 to 15).
 
 ## Judging

@@ -7,6 +7,7 @@ tags: [pipeline, shape, moments, classification]
 similar: [blob-moments]
 skills: [shape-invariants, image-moments]
 gist: Classify filled shapes as circle, square or triangle from invariant shape features (95% accuracy).
+composer: Opus 5.5
 samples: [0]
 ---
 Each image contains one filled shape: a **circle** (class 0), a **square** (class 1) or an **equilateral triangle** (class 2), at a random position, size and rotation. Tell them apart.
@@ -19,7 +20,7 @@ No machine learning needed: a couple of hand-made shape features separate the th
 def solve(masks: np.ndarray) -> np.ndarray
 ```
 
-- `masks` has shape `(B, H, W)`, dtype `bool`, one shape per image, `1 ≤ B ≤ 200`, `64 ≤ H, W ≤ 256`. Shapes are at least 20 pixels across.
+- `masks` has shape `(B, H, W)`, dtype `bool`, one shape per image, $1 \le B \le 200$, $64 \le H, W \le 256$. Shapes are at least 20 pixels across.
 - Return a `(B,)` integer array of class ids.
 
 ## Judging

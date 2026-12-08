@@ -7,6 +7,7 @@ tags: [pipeline, color, segmentation, moments]
 similar: [blob-moments, rgb-to-hsv]
 skills: [color-segmentation, image-moments]
 gist: Locate a small saturated red laser dot among white highlights and dull red patches, within 2 pixels.
+composer: Opus 5.5
 tables: [expected]
 samples: [0]
 ---
@@ -20,8 +21,8 @@ Each RGB image shows a colourful, smoothly varying background, a few distractors
 def solve(images: np.ndarray) -> np.ndarray
 ```
 
-- `images` has shape `(B, H, W, 3)`, RGB, values in `[0, 1]`, `1 ≤ B ≤ 30`, `120 ≤ H, W ≤ 480`.
-- Return a `(B, 2)` array of centres `(x, y)`, `x` = column, `y` = row.
+- `images` has shape `(B, H, W, 3)`, RGB, values in $[0, 1]$, $1 \le B \le 30$, $120 \le H, W \le 480$.
+- Return a `(B, 2)` array of centres $(x, y)$, $x$ = column, $y$ = row.
 
 ## Judging
 

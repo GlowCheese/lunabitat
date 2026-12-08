@@ -15,10 +15,10 @@ The same ten glyphs, drawn the same way. Three things change:
 
 ## Try what you already have
 
-Before you write anything new, find out what these changes do to the classifier you have just passed with. Download this checkpoint's sample test: its `.npz` holds the 250 training pictures, 2000 test pictures and, as `_test_labels`, the labels of those. Train your checkpoint 1 solution on it as it is (`D` is now 2304), then:
+Before you write anything new, find out what these changes do to the classifier you have just passed with. Download this checkpoint's sample test: its `.npz` holds the 250 training pictures, 2000 test pictures and, as `_test_labels`, the labels of those. Train your checkpoint 1 solution on it as it is ($D$ is now 2304), then:
 
 1. measure its accuracy twice, on the pictures it was trained on and on the test pictures;
-2. draw the columns of `W` as 48×48 pictures, the way the result page drew them for you.
+2. draw the columns of $W$ as 48×48 pictures, the way the result page drew them for you.
 
 What did one weight mean when the glyph was always in the middle, and what can it mean now?
 

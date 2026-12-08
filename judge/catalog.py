@@ -44,6 +44,26 @@ def skills_of(problem: dict) -> list[str]:
     return [s] if isinstance(s, str) else list(s)
 
 
+YAML_INDICATORS = tuple("&*!|>%@`{?")
+
+
+def unsafe_frontmatter(path: Path, name: str) -> list[str]:
+    """Frontmatter lines that GitHub's YAML renderer rejects though the judge's own parser reads
+    them: an unquoted value holding `: `, ending in `:`, or starting with a YAML indicator."""
+    text = path.read_text(encoding="utf8")
+    if not text.startswith("---\n"):
+        return []
+    out = []
+    for n, line in enumerate(text[4:].partition("\n---\n")[0].splitlines(), 2):
+        key, sep, value = line.partition(":")
+        value = value.strip()
+        if not sep or not value or value[0] in "\"'[":
+            continue
+        if ": " in value or value.endswith(":") or value.startswith(YAML_INDICATORS):
+            out.append(f"{name}:{n}: quote the value of `{key.strip()}` with \"...\" so the frontmatter stays valid YAML (GitHub renders it)")
+    return out
+
+
 def check(problems: list[dict], syllabus: Path) -> list[str]:
     """Why each problem does not fit the catalog: no gist, no skills, a skill not in the syllabus."""
     if not syllabus.is_file():
@@ -53,6 +73,8 @@ def check(problems: list[dict], syllabus: Path) -> list[str]:
     for p in problems:
         if not str(p.get("gist") or "").strip():
             errors.append(f"{p['slug']}: no `gist:` (one line: what the problem computes)")
+        if not str(p.get("composer") or "").strip():
+            errors.append(f"{p['slug']}: no `composer:` (the model that wrote it, e.g. Fable 5.2)")
         skills = skills_of(p)
         if not skills:
             errors.append(f"{p['slug']}: no `skills:` (ids from problems/SYLLABUS.md)")

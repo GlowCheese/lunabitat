@@ -7,6 +7,7 @@ tags: [pipeline, documents, projection]
 similar: [count-coins, rectangle-sums]
 skills: [projection-profile, noise-rejection]
 gist: Count the text lines on noisy synthetic page scans.
+composer: Opus 5.5
 samples: [0]
 ---
 Before an OCR engine reads a page, the layout step splits it into lines. Do the first part: count the lines of text on each scanned page.
@@ -19,7 +20,7 @@ Pages are light with dark text. Each line is a row of "words" (dark blobs of the
 def solve(pages: np.ndarray) -> np.ndarray
 ```
 
-- `pages` has shape `(B, H, W)`, values in `[0, 1]`, `1 ≤ B ≤ 30`, `300 ≤ H ≤ 800`, `200 ≤ W ≤ 600`.
+- `pages` has shape `(B, H, W)`, values in $[0, 1]$, $1 \le B \le 30$, $300 \le H \le 800$, $200 \le W \le 600$.
 - Return a `(B,)` integer array: the number of text lines on each page (2 to 30).
 
 ## Judging

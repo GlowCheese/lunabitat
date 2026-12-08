@@ -6,17 +6,21 @@ tags: [intensity, normalization]
 similar: [histogram-equalization]
 skills: [intensity-stretch]
 gist: Percentile contrast stretch of a grey image to [0, 1], clipping the extremes.
+composer: Opus 5.5
 tolerance: 1e-9
 samples: [0, 6]
 ---
-A min–max stretch is ruined by a single hot pixel. A **percentile stretch** ignores the extremes: map the `p`-th percentile to 0, the `(100 − p)`-th to 1, and clip what falls outside.
+A min–max stretch is ruined by a single hot pixel. A **percentile stretch** ignores the extremes: map the $p$-th percentile to 0, the $(100 - p)$-th to 1, and clip what falls outside.
 
-```
-lo = percentile(image, p)        hi = percentile(image, 100 − p)
-out = clip((image − lo) / (hi − lo), 0, 1)
-```
+$$
+\mathrm{lo} = \operatorname{percentile}(\texttt{image}, p) \qquad \mathrm{hi} = \operatorname{percentile}(\texttt{image}, 100 - p)
+$$
 
-Percentiles use numpy's default (linear interpolation), i.e. `np.percentile(image, p)`. If `hi == lo`, return all zeros.
+$$
+\texttt{out} = \operatorname{clip}\!\left(\frac{\texttt{image} - \mathrm{lo}}{\mathrm{hi} - \mathrm{lo}},\ 0,\ 1\right)
+$$
+
+Percentiles use numpy's default (linear interpolation), i.e. `np.percentile(image, p)`. If $\mathrm{hi} = \mathrm{lo}$, return all zeros.
 
 ## Task
 
@@ -24,7 +28,7 @@ Percentiles use numpy's default (linear interpolation), i.e. `np.percentile(imag
 def solve(image: np.ndarray, p: float) -> np.ndarray
 ```
 
-- `image` has shape `(H, W)`, real values, `1 ≤ H, W ≤ 2048`; `0 ≤ p < 50`.
+- `image` has shape `(H, W)`, real values, $1 \le H, W \le 2048$; $0 \le p < 50$.
 - Return the `(H, W)` stretched image.
 
 ## Example
