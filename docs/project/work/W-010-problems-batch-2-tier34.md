@@ -4,7 +4,7 @@ kind: work
 title: Problem batch 2 (tiers 3–4 for v2)
 summary: Five training problems that each show why a modern design exists (skip connections, heatmaps, one-stage detection, normalisation, transfer), written once batch 1 is done.
 level: tech
-status: active
+status: blocked
 links: [v2, D-011, D-014, M-007, W-005]
 updated: 2026-12-08
 ---
@@ -23,3 +23,5 @@ updated: 2026-12-08
 **Steps**: these come before W-009's last tier-1 problem (`kmeans-colors`): v2 first. Start a composer whenever a slot frees (at most 3 agents, reviewers included); review one at a time; quiet verify with `LUNABITAT_WORKER_CAPS=gpu`; `web/scripts/e2e-attempt.mjs` style check through the dev web; commit; PR.
 
 **Done**: —
+
+**2026-12-08, later**: not started. The list was approved before the owner's new rule (ideas from a Fable agent, vetted, then the owner picks); ask the owner whether it stands or goes through the ideas step.

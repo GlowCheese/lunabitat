@@ -2,7 +2,9 @@
 
 How new problems are written (D-013, M-007). The session that talks to the owner orchestrates; a composer agent writes each problem and a separate reviewer agent checks it. The folder format is the docstring of `judge/judge.py`; the skill vocabulary is `problems/SYLLABUS.md`.
 
-## 1. Pick (orchestrator)
+## 1. Pick (ideas agent, orchestrator, owner)
+
+Ideas come first and the owner picks (PROJECT.md): an ideas agent (Agent tool, `model: "fable"`, `effort: "high"`) proposes problems for the active version from the coverage map and the catalog, each with the idea the solver should come away with; the orchestrator vets them (duplicates, fit, cost) and reports to the owner, who chooses. Only the chosen ones are composed. The ideas agent and the orchestrator use:
 
 1. `uv run judge/judge.py coverage`: skills with no problem (`-`) or only one, in the tiers of the active version (`docs/project/versions/`), unless the owner asked for something specific.
 2. `uv run judge/judge.py catalog`: every problem on one line. Find the 2–3 nearest problems: same skills, `similar:`, same tier and rating band.

@@ -4,7 +4,7 @@ kind: work
 title: Problem batch 1 (12 problems from the coverage gaps)
 summary: Twelve new problems over untouched skills, written by Fable 5.2 composers and checked by Opus 5.5 reviewers (M-007), so the owner has a stock to practise on.
 level: tech
-status: active
+status: blocked
 links: [M-007, F-003, D-013]
 updated: 2026-12-08
 ---
@@ -45,3 +45,5 @@ The shared brief is in the scratchpad (`batch/COMMON.md`), so it is gone after a
 **Note**: the owner meant new problems for v2 (tiers 3–4); this batch is mostly tier 1, kept as gap-filling and a bridge (W-005).
 
 **2026-12-08**: PR #23 merged the eight finished problems. Branch `claude/problems-batch-1-rest`. The old composers could not be resumed: they belonged to an earlier session. New composers (Fable 5.2, high) finish `mlp-backprop`, `distance-transform` and `average-precision` from their folders; `kmeans-colors` follows when a slot frees (at most 3 agents). Then one reviewer at a time.
+
+**2026-12-08, later**: the three new composers were lost when the Claude Code process exited, before writing much (one file each in `average-precision` and `distance-transform`). Paused: the owner now wants Claude to work mainly with them, and problem ideas to go through an ideas agent and the owner first (PROJECT.md). The four folders stay uncommitted.
