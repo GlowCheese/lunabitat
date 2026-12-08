@@ -5,6 +5,7 @@ rating: 800
 tags: [color, histogram, vectorization]
 skills: [histogram, scatter-add]
 gist: Per-channel histogram of a uint8 RGB image with a given number of bins that need not divide 256.
+composer: Opus 5.5
 tolerance: 0
 samples: [0, 7]
 ---

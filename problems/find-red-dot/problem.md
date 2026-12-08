@@ -7,6 +7,7 @@ tags: [pipeline, color, segmentation, moments]
 similar: [blob-moments, rgb-to-hsv]
 skills: [color-segmentation, image-moments]
 gist: Locate a small saturated red laser dot among white highlights and dull red patches, within 2 pixels.
+composer: Opus 5.5
 tables: [expected]
 samples: [0]
 ---

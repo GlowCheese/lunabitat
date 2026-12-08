@@ -6,6 +6,7 @@ tags: [cnn, pooling, vectorization]
 similar: [median-filter]
 skills: [pooling, sliding-windows]
 gist: 2D max pooling with window k and stride s over valid windows only.
+composer: Opus 5.5
 tolerance: 0
 samples: [0, 8]
 ---

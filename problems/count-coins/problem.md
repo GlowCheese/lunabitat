@@ -7,6 +7,7 @@ tags: [pipeline, segmentation, thresholding, connected-components]
 similar: [otsu-threshold, connected-components]
 skills: [foreground-mask, connected-components, noise-rejection]
 gist: Count bright coins on an unevenly lit table with noise and small crumbs.
+composer: Opus 5.5
 samples: [0]
 ---
 A camera looks down at a table with some coins on it. Count them.

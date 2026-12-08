@@ -6,6 +6,8 @@ tags: [geometry, shape, sorting]
 similar: [blob-moments, classify-shapes]
 skills: [convex-hull]
 gist: Vertices of the convex hull of a binary shape's pixels, no collinear points, counter-clockwise on screen from the leftmost.
+composer: Fable 5.2
+reviewer: Opus 5.5
 samples: 3
 tl_factor: 10
 ---

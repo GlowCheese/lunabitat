@@ -20,6 +20,9 @@ export type Problem = {
 	rating: number;
 	tags: string[];
 	similar?: string[];
+	/** The model that wrote the problem, and the one that reviewed it (problems/AUTHORING.md). */
+	composer?: string;
+	reviewer?: string;
 	libraries: string[];
 	/** What the judging machine must offer, e.g. ['gpu'] (D-010). */
 	needs: string[];

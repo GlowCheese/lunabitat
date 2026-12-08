@@ -5,6 +5,7 @@ rating: 900
 tags: [filtering, gaussian]
 skills: [gaussian-kernel]
 gist: Build a normalised 2D Gaussian kernel of odd size.
+composer: Opus 5.5
 tolerance: 1e-9
 samples: [0, 3]
 ---

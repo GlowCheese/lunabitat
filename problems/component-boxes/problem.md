@@ -6,6 +6,7 @@ tags: [segmentation, vectorization, detection]
 similar: [connected-components]
 skills: [region-stats, scatter-add]
 gist: Inclusive bounding box of every label of a label map, all in one pass.
+composer: Opus 5.5
 tolerance: 0
 tables: [expected]
 samples: [0, 7]

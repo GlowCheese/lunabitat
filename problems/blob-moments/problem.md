@@ -6,6 +6,7 @@ tags: [moments, shape, geometry]
 similar: [connected-components]
 skills: [image-moments]
 gist: Centroid and major-axis angle of a binary shape from its moments.
+composer: Opus 5.5
 tolerance: 1e-6
 samples: [0, 3]
 ---

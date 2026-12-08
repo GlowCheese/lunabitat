@@ -6,6 +6,7 @@ tags: [metrics, quality, filtering]
 similar: [box-filter]
 skills: [ssim, local-statistics]
 gist: Mean SSIM of two images over every valid 7x7 uniform window.
+composer: Opus 5.5
 tolerance: 1e-6
 samples: [0, 7]
 ---

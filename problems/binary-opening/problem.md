@@ -6,6 +6,7 @@ tags: [morphology, separable]
 similar: [box-filter, median-filter]
 skills: [morphology, separable-filter, border-handling]
 gist: Open a binary mask (erosion then dilation) with a square element, ignoring positions outside the image.
+composer: Opus 5.5
 tolerance: 0
 tl_min: 0.05
 samples: [0, 7]

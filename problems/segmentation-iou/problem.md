@@ -6,6 +6,7 @@ tags: [metrics, segmentation]
 similar: [confusion-matrix, box-iou]
 skills: [segmentation-metrics, confusion-matrix]
 gist: Per-class IoU of a predicted label map against the ground truth.
+composer: Opus 5.5
 tolerance: 1e-9
 label_maps: [pred, gt]
 samples: [0, 2]

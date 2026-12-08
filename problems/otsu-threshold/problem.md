@@ -6,6 +6,7 @@ tags: [segmentation, histogram, thresholding]
 similar: [histogram-equalization]
 skills: [otsu, histogram]
 gist: "Otsu's threshold of a uint8 image: the one maximising between-class variance."
+composer: Opus 5.5
 samples: [0, 8]
 ---
 To separate objects from background with one global threshold, **Otsu's method** picks the threshold that makes the two classes as distinct as possible.

@@ -5,6 +5,7 @@ rating: 800
 tags: [integral-image, prefix-sums]
 skills: [integral-image]
 gist: Build a summed-area table with a leading row and column of zeros.
+composer: Opus 5.5
 tolerance: 1e-9
 tl_factor: 3
 samples: [0, 6]

@@ -6,6 +6,8 @@ tags: [matching, correlation, fft]
 similar: [template-ssd, ssim]
 skills: [ncc, integral-image, convolution-theorem]
 gist: Zero-mean normalised cross-correlation of a template with every valid window of an image, 0 where either is flat.
+composer: Fable 5.2
+reviewer: Opus 5.5
 tolerance: 1e-6
 tl_factor: 40
 samples: [0, 15]

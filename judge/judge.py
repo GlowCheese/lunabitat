@@ -14,7 +14,9 @@
 A problem lives in problems/<slug>/:
     problem.md   frontmatter + statement (markdown); the frontmatter holds title, tier, rating, tags,
                  similar, `skills: [id, ...]` (ids from problems/SYLLABUS.md) and `gist:` (one line:
-                 what the problem computes), which verify requires (judge/catalog.py, D-013)
+                 what the problem computes), which verify requires (judge/catalog.py, D-013), plus
+                 `composer:` (the model that wrote it, required) and `reviewer:` (the one that
+                 reviewed it, once a review was applied), shown on the problem page
     gen.py       tests() -> list of dicts of keyword arguments (numpy arrays or scalars), seeded;
                  keys starting with "_" are hidden ground truth: passed to check.py, never to the solution
     ref.py       the reference solution

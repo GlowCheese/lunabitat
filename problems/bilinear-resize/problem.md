@@ -5,6 +5,7 @@ rating: 1400
 tags: [geometry, interpolation, resampling]
 skills: [bilinear-interpolation, pixel-centres, inverse-mapping, fancy-indexing]
 gist: Resize a grey image with bilinear interpolation under the half-pixel-centre convention.
+composer: Opus 5.5
 tolerance: 1e-6
 samples: [0, 8]
 ---

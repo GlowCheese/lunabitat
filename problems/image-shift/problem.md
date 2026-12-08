@@ -6,6 +6,7 @@ tags: [pipeline, registration, fft, correlation]
 similar: [template-ssd]
 skills: [phase-correlation, fft]
 gist: Recover the exact integer translation between two noisy shifted images.
+composer: Opus 5.5
 tolerance: 0
 samples: [0, 7]
 ---

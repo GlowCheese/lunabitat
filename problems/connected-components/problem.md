@@ -5,6 +5,7 @@ rating: 1500
 tags: [segmentation, graphs, bfs]
 skills: [connected-components]
 gist: Label the 4-connected components of a binary mask, numbered by first pixel in raster order.
+composer: Opus 5.5
 label_maps: [expected]
 samples: [0, 9]
 ---

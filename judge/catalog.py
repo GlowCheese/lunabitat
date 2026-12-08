@@ -73,6 +73,8 @@ def check(problems: list[dict], syllabus: Path) -> list[str]:
     for p in problems:
         if not str(p.get("gist") or "").strip():
             errors.append(f"{p['slug']}: no `gist:` (one line: what the problem computes)")
+        if not str(p.get("composer") or "").strip():
+            errors.append(f"{p['slug']}: no `composer:` (the model that wrote it, e.g. Fable 5.2)")
         skills = skills_of(p)
         if not skills:
             errors.append(f"{p['slug']}: no `skills:` (ids from problems/SYLLABUS.md)")

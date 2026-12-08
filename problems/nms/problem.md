@@ -6,6 +6,7 @@ tags: [detection, greedy]
 similar: [box-iou]
 skills: [nms, iou]
 gist: Greedy non-maximum suppression of scored boxes, returning the kept indices in order.
+composer: Opus 5.5
 tables: [boxes]
 samples: [0, 5]
 ---

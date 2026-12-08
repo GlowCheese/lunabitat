@@ -6,6 +6,7 @@ tags: [filtering, edges, gradient]
 similar: [conv2d-same]
 skills: [image-gradient, cross-correlation, border-handling]
 gist: Sobel gradient magnitude with replicate padding.
+composer: Opus 5.5
 tolerance: 1e-6
 samples: [0, 8]
 ---

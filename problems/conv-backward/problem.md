@@ -6,6 +6,8 @@ tags: [cnn, convolution, gradients, vectorization]
 similar: [conv2d-same, max-pool, linear-to-cnn]
 skills: [conv-layer, cross-correlation, sliding-windows]
 gist: Gradients of a loss with respect to the input, weights and bias of a strided, zero-padded convolution layer, given the gradient of its output.
+composer: Fable 5.2
+reviewer: Opus 5.5
 tl_factor: 15
 samples: [0, 1, 25]
 ---

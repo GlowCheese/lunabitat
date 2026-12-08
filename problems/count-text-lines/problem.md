@@ -7,6 +7,7 @@ tags: [pipeline, documents, projection]
 similar: [count-coins, rectangle-sums]
 skills: [projection-profile, noise-rejection]
 gist: Count the text lines on noisy synthetic page scans.
+composer: Opus 5.5
 samples: [0]
 ---
 Before an OCR engine reads a page, the layout step splits it into lines. Do the first part: count the lines of text on each scanned page.

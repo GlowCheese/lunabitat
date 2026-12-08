@@ -25,6 +25,11 @@
 					<code>{lib}</code>
 				{/each}
 			</p>
+			{#if data.problem.composer}
+				<p class="muted credits">
+					composed by {data.problem.composer}{#if data.problem.reviewer}, reviewed by {data.problem.reviewer}{/if}
+				</p>
+			{/if}
 		</header>
 
 		{#if data.multi}
@@ -138,6 +143,9 @@
 	h1 {
 		margin: 0;
 		font-size: 1.5rem;
+	}
+	.credits {
+		font-size: 0.8em;
 	}
 	header p {
 		margin: 0.3rem 0 0;

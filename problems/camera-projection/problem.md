@@ -5,6 +5,7 @@ rating: 1100
 tags: [geometry, camera, 3d]
 skills: [pinhole-camera, homogeneous-coordinates]
 gist: Project 3D world points to pixel coordinates through K (R X + t).
+composer: Opus 5.5
 tolerance: 1e-6
 tables: [points, K, R, expected]
 samples: [0, 1]

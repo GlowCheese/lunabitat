@@ -5,6 +5,7 @@ rating: 1600
 tags: [geometry, homography, linear-algebra, svd]
 skills: [homography, svd-least-squares, point-normalization, homogeneous-coordinates]
 gist: Estimate a homography from 4 to 500 noisy point matches with the normalised DLT.
+composer: Opus 5.5
 tables: [src, dst, expected]
 samples: [0, 1]
 ---
