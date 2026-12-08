@@ -6,6 +6,8 @@ tags: [stereo, matching, pipeline]
 similar: [ncc-matching, template-ssd, image-shift]
 skills: [stereo-disparity, local-statistics]
 gist: Dense disparity map of a rectified stereo pair by block matching, within 1 pixel on 80% of the pixels both cameras see.
+composer: Fable 5.2
+reviewer: Opus 5.5
 tl_factor: 20
 samples: [0, 6]
 ---

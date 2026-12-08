@@ -6,6 +6,7 @@ tags: [quality, filtering, edges]
 similar: [sobel-magnitude, conv2d-same]
 skills: [focus-measure, laplacian, shifted-slices]
 gist: Variance of the Laplacian of each image of a batch, as a focus measure.
+composer: Opus 5.5
 tolerance: 1e-6
 samples: [0, 6]
 ---

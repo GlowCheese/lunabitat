@@ -6,6 +6,7 @@ tags: [matching, correlation, fft]
 similar: [conv2d-same, rectangle-sums]
 skills: [template-matching, convolution-theorem, integral-image]
 gist: Sum of squared differences between a template and the image at every valid position.
+composer: Opus 5.5
 tolerance: 1e-6
 samples: [0, 6]
 ---

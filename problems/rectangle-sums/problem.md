@@ -6,6 +6,7 @@ tags: [integral-image, prefix-sums, vectorization]
 similar: [box-filter]
 skills: [integral-image, fancy-indexing]
 gist: Answer up to 200 000 rectangle-sum queries on one image.
+composer: Opus 5.5
 tolerance: 1e-6
 tables: [rects]
 samples: [0, 1]

@@ -7,6 +7,7 @@ tags: [pipeline, segmentation, geometry]
 similar: [homography-dlt, count-coins]
 skills: [foreground-mask, quad-corners]
 gist: Find the four ordered corners of a sheet of paper on a textured desk, within 3 pixels.
+composer: Opus 5.5
 tables: [expected]
 samples: [0]
 ---

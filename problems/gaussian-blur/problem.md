@@ -6,6 +6,7 @@ tags: [filtering, gaussian, separable]
 similar: [gaussian-kernel, conv2d-same]
 skills: [gaussian-kernel, separable-filter, border-handling]
 gist: Gaussian blur as two 1D passes with radius ceil(3σ) and reflect-101 borders.
+composer: Opus 5.5
 tolerance: 1e-6
 samples: [0, 7]
 ---

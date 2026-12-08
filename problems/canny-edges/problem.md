@@ -6,6 +6,8 @@ tags: [edges, gradient, hysteresis]
 similar: [sobel-magnitude, harris-response, connected-components]
 skills: [canny, image-gradient]
 gist: Exact Canny edge map of a uint8 image from Sobel gradients, non-maximum suppression in four direction sectors and 8-connected hysteresis, without the blur.
+composer: Fable 5.2
+reviewer: Opus 5.5
 samples: [0, 28]
 tl_factor: 8
 ---

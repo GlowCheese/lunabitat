@@ -6,6 +6,7 @@ tags: [geometry, resampling]
 similar: [bilinear-resize]
 skills: [nearest-interpolation, pixel-centres, dtype-care]
 gist: Nearest-neighbour resize with half-pixel centres, exact in integer arithmetic, any dtype.
+composer: Opus 5.5
 tolerance: 0
 samples: [0, 7]
 ---

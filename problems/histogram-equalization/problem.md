@@ -5,6 +5,7 @@ rating: 1300
 tags: [intensity, histogram]
 skills: [histogram-cdf, histogram, lookup-table]
 gist: Histogram equalization of a uint8 image through its CDF, exact to the pixel.
+composer: Opus 5.5
 tolerance: 0
 tl_min: 0.3
 tl_factor: 10

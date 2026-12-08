@@ -6,6 +6,8 @@ tags: [camera, geometry, iterative]
 similar: [camera-projection, homography-dlt]
 skills: [lens-distortion, pinhole-camera]
 gist: Invert the Brown–Conrady lens model (k1, k2, p1, p2, k3) for up to a million pixels, to a millionth of a pixel.
+composer: Fable 5.2
+reviewer: Opus 5.5
 samples: [0, 3]
 tl_factor: 10
 ---

@@ -5,6 +5,7 @@ rating: 800
 tags: [color, intensity]
 skills: [luma, dtype-care]
 gist: BT.601 luma of a uint8 RGB image in exact integer arithmetic.
+composer: Opus 5.5
 tolerance: 0
 samples: [0, 7]
 ---

@@ -5,6 +5,7 @@ rating: 800
 tags: [detection, geometry, vectorization]
 skills: [iou, broadcasting]
 gist: Pairwise IoU matrix between two sets of axis-aligned boxes.
+composer: Opus 5.5
 tolerance: 1e-6
 tables: [a, b]
 samples: [0, 4]

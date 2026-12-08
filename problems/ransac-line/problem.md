@@ -6,6 +6,7 @@ tags: [pipeline, ransac, robust-estimation, geometry]
 similar: [hough-lines]
 skills: [ransac, total-least-squares]
 gist: Fit a line to 2D points of which 30 to 60% are outliers, within 1 degree.
+composer: Opus 5.5
 tables: [points]
 samples: [0]
 ---

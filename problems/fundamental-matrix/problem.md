@@ -6,6 +6,8 @@ tags: [geometry, stereo, linear-algebra, svd]
 similar: [homography-dlt, camera-projection]
 skills: [epipolar-geometry, svd-least-squares, point-normalization]
 gist: Estimate the fundamental matrix from 8 to 500 noisy point matches with the normalised 8-point algorithm, rank 2 enforced.
+composer: Fable 5.2
+reviewer: Opus 5.5
 samples: [0, 1]
 ---
 Take two photos of the same scene from two different places. A point $x$ of the first photo does not tell you where it appears in the second (that depends on its depth), but it does confine it to a line there: its **epipolar line**. One 3×3 matrix holds this whole relation between the two views, the **fundamental matrix** $F$. For every match $x \leftrightarrow x'$, written in homogeneous pixel coordinates $[x, y, 1]^\top$,

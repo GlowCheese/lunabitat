@@ -6,6 +6,7 @@ tags: [filtering, nonlinear, denoising]
 similar: [box-filter]
 skills: [rank-filter, border-handling, sliding-windows]
 gist: Median filter of radius 1 or 2 with replicate padding.
+composer: Opus 5.5
 tolerance: 1e-9
 samples: [0, 8]
 ---

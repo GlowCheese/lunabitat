@@ -6,6 +6,7 @@ tags: [geometry, interpolation, resampling]
 similar: [bilinear-resize, homography-dlt]
 skills: [affine-transform, inverse-mapping, bilinear-interpolation]
 gist: Warp an image with a 2x3 affine matrix by inverse mapping and bilinear interpolation, zero outside.
+composer: Opus 5.5
 tolerance: 1e-6
 samples: [0, 6]
 ---
