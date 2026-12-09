@@ -1,14 +1,22 @@
 const MAX_CODE_BYTES = 256 * 1024;
 const MAX_PREDICTIONS_BYTES = 64 * 1024 * 1024; // judge/judge.py MAX_PREDICTIONS_MB
+const MAX_TEXT_CHARS = 20_000; // judge/grader.py MAX_ANSWER_CHARS
 
 export type Answer = { code: string; upload?: { name: string; data: Buffer } };
 
 /**
  * The answer in a submit form: code (typed, or an uploaded .py) for a code checkpoint, an .npy
- * file for a predictions one (D-011). A message instead when it cannot be judged.
+ * file for a predictions one (D-011), written text for a text one (D-012). A message instead
+ * when it cannot be judged.
  */
-export async function readAnswer(form: FormData, kind: 'code' | 'predictions'): Promise<Answer | { message: string; code: string }> {
+export async function readAnswer(form: FormData, kind: 'code' | 'predictions' | 'text'): Promise<Answer | { message: string; code: string }> {
 	const file = form.get('file');
+	if (kind === 'text') {
+		const text = String(form.get('code') ?? '');
+		if (!text.trim()) return { message: 'The answer is empty.', code: text };
+		if (text.length > MAX_TEXT_CHARS) return { message: `The answer is longer than ${MAX_TEXT_CHARS.toLocaleString('en')} characters.`, code: text };
+		return { code: text };
+	}
 	if (kind === 'predictions') {
 		if (!(file instanceof File) || file.size === 0) return { message: 'Choose an .npy file of predictions.', code: '' };
 		if (file.size > MAX_PREDICTIONS_BYTES) return { message: 'The file is larger than 64 MB.', code: '' };

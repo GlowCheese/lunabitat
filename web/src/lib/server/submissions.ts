@@ -1,5 +1,5 @@
 import path from 'node:path';
-import type { Score, Submission, TestResult, TestVisual, Verdict } from '$lib/types';
+import type { Feedback, Score, Submission, TestResult, TestVisual, Verdict } from '$lib/types';
 import { db } from './db';
 import { DATA } from './paths';
 import { checkpointCount, listProblems } from './problems';
@@ -20,9 +20,10 @@ type Row = {
 	checkpoint: number;
 	attempt_id: number | null;
 	visuals?: TestVisual[] | null;
+	feedback?: Feedback | null;
 };
 
-export const COLUMNS = ['id', 'slug', 'created_at', 'verdict', 'n_tests', 'failed_test', 'max_time', 'detail', 'tests', 'score', 'worker', 'needs', 'checkpoint', 'attempt_id'];
+export const COLUMNS = ['id', 'slug', 'created_at', 'verdict', 'n_tests', 'failed_test', 'max_time', 'detail', 'tests', 'score', 'worker', 'needs', 'checkpoint', 'attempt_id', 'feedback'];
 export type { Row as SubmissionRow };
 
 export function toSubmission(r: Row): Submission {
@@ -41,7 +42,8 @@ export function toSubmission(r: Row): Submission {
 		needs: r.needs?.length ? r.needs : undefined,
 		checkpoint: r.checkpoint || undefined,
 		attempt_id: r.attempt_id ?? undefined,
-		visuals: r.visuals ?? undefined
+		visuals: r.visuals ?? undefined,
+		feedback: r.feedback ?? undefined
 	};
 }
 

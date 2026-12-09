@@ -27,6 +27,8 @@ const ERROR_PAUSE_MS = 5_000;
 const JUDGE_TIMEOUT_MS = 60 * 60 * 1000; // a first GPU submission on a machine also trains the reference
 /** Environment variables a submitted solution must not see. */
 const SECRET = /DATABASE|PASSWORD|SECRET|TOKEN|API_KEY|_KEY$|CF_ACCESS/i;
+/** The AI providers' keys (D-012): handed to the judge only for `ai` jobs, which run no submitted code. */
+const AI_KEYS = ['ROUTEAPI_API_KEY', 'OPENROUTER_API_KEY'];
 
 /**
  * @typedef {object} WorkerOptions
@@ -112,13 +114,15 @@ export function startWorker(/** @type {WorkerOptions} */ opts) {
 				for update skip locked
 				limit 1
 			)
-			returning id, slug, code, checkpoint, upload`;
+			returning id, slug, code, checkpoint, upload, needs`;
 		if (!job) return null;
 		return {
 			id: Number(job.id),
 			slug: String(job.slug),
 			code: String(job.code),
 			checkpoint: Number(job.checkpoint ?? 0),
+			/** @type {string[]} */
+			needs: job.needs ?? [],
 			/** @type {Buffer | null} a predictions file (D-011) instead of code */
 			upload: job.upload ?? null,
 			attempt
@@ -139,17 +143,38 @@ export function startWorker(/** @type {WorkerOptions} */ opts) {
 		await report();
 	}
 
-	async function judgeOne(/** @type {{ id: number, slug: string, code: string, checkpoint: number, upload: Buffer | null, attempt: string }} */ job) {
+	/**
+	 * Why an `ai` job may not be graded now (D-012): no monthly cap set on this machine, or the cap
+	 * reached by this month's gradings on every machine. Null when it may.
+	 * @returns {Promise<Record<string, any> | null>}
+	 */
+	async function aiRefusal() {
+		const cap = Number(process.env.AI_MONTHLY_BUDGET_USD);
+		if (!(cap > 0)) {
+			return { verdict: 'JUDGE_ERROR', detail: `AI grading is off on ${name}: AI_MONTHLY_BUDGET_USD is not set.` };
+		}
+		const [row] = await sql`
+			select coalesce(sum(cost_usd), 0) as spent from ai_usage where created_at >= date_trunc('month', now())`;
+		const spent = Number(row.spent);
+		if (spent < cap) return null;
+		return {
+			verdict: 'JUDGE_ERROR',
+			detail: `This month's AI budget (${cap} USD) is used up: ${spent.toFixed(2)} USD spent. Grading resumes next month, or raise AI_MONTHLY_BUDGET_USD.`
+		};
+	}
+
+	async function judgeOne(/** @type {{ id: number, slug: string, code: string, checkpoint: number, needs: string[], upload: Buffer | null, attempt: string }} */ job) {
 		current = { id: job.id, attempt: job.attempt, child: null, lost: false };
 		const beat = setInterval(() => heartbeat().catch((e) => log(`heartbeat failed: ${e}`)), HEARTBEAT_MS);
 		const dir = await mkdtemp(path.join(os.tmpdir(), 'luna-sub-'));
 		try {
 			await report();
 			log(`judging ${job.id} (${job.slug}${job.checkpoint ? ` checkpoint ${job.checkpoint}` : ''})`);
-			const file = path.join(dir, job.upload ? 'predictions.npy' : 'solution.py');
+			const ai = job.needs.includes('ai');
+			const file = path.join(dir, job.upload ? 'predictions.npy' : ai ? 'answer.md' : 'solution.py');
 			const pictures = path.join(dir, 'pictures');
 			await writeFile(file, job.upload ?? job.code);
-			const result = await runJudge(file, job.slug, job.checkpoint, pictures);
+			const result = (ai && (await aiRefusal())) || (await runJudge(file, job.slug, job.checkpoint, pictures, ai));
 			if (stopping || current.lost) return;
 			/** @type {{ name: string, data: Buffer }[]} */
 			const files = [];
@@ -167,10 +192,18 @@ export function startWorker(/** @type {WorkerOptions} */ opts) {
 						tests = ${result.tests ? tx.json(result.tests) : null},
 						score = ${result.score ? tx.json(result.score) : null},
 						visuals = ${result.visuals ? tx.json(result.visuals) : null},
+						feedback = ${result.feedback ? tx.json(result.feedback) : null},
 						attempt = null, lease_until = null
 					where id = ${job.id} and attempt = ${job.attempt}
 					returning id`;
 				if (!rows.length) return false;
+				if (result.ai) {
+					const u = result.ai;
+					await tx`
+						insert into ai_usage (submission_id, worker, provider, model, prompt_tokens, completion_tokens, cost_usd)
+						values (${job.id}, ${name}, ${u.provider ?? null}, ${u.model ?? null}, ${u.usage?.prompt_tokens ?? null},
+							${u.usage?.completion_tokens ?? null}, ${u.cost_usd ?? null})`;
+				}
 				await tx`delete from submission_files where submission_id = ${job.id}`;
 				for (const f of files) {
 					await tx`insert into submission_files (submission_id, name, data) values (${job.id}, ${f.name}, ${f.data})`;
@@ -187,9 +220,11 @@ export function startWorker(/** @type {WorkerOptions} */ opts) {
 	}
 
 	/** @returns {Promise<Record<string, any>>} */
-	function runJudge(/** @type {string} */ file, /** @type {string} */ slug, /** @type {number} */ checkpoint, /** @type {string} */ pictures) {
+	function runJudge(/** @type {string} */ file, /** @type {string} */ slug, /** @type {number} */ checkpoint, /** @type {string} */ pictures, ai = false) {
 		return new Promise((resolve) => {
 			const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !SECRET.test(k)));
+			// An `ai` job grades text and runs no submitted code (judge.py refuses `ai` on any other kind).
+			if (ai) for (const k of AI_KEYS) if (process.env[k]) env[k] = process.env[k];
 			// detached: its own process group, so killing the group also kills the solution it runs.
 			const args = [judge, 'run', slug, file, '--checkpoint', String(checkpoint), '--artifacts', pictures];
 			const child = spawn(python, args, { cwd: root, detached: true, env });

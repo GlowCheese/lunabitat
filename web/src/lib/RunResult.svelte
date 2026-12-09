@@ -30,7 +30,11 @@
 	{#if s.verdict === 'AC'}
 		<p class="muted">Passed all {s.n_tests} tests.</p>
 	{/if}
-	{#if s.score}
+	{#if s.score && s.feedback}
+		<p>
+			<strong>{s.score.correct} of {s.score.total} points</strong>; {pct(s.score.need)} of the points are needed.
+		</p>
+	{:else if s.score}
 		<p>
 			Score <strong>{pct(s.score.score)}</strong> ({s.score.correct}/{s.score.total} right over all tests); each test needs
 			{pct(s.score.need)}.
@@ -41,7 +45,24 @@
 	{/if}
 </div>
 
-{#if s.tests?.length}
+{#if s.feedback}
+	<!-- A written answer (D-012): the grader's points, comment and quote for each rubric criterion. -->
+	<ol class="feedback">
+		{#each s.feedback.criteria as c (c.id)}
+			<li>
+				<p>
+					<strong>{c.title}</strong>
+					<span class={c.points === c.max ? 'ok' : c.points === 0 ? 'bad' : ''}>{c.points}/{c.max}</span>
+				</p>
+				{#if c.comment}<p>{c.comment}</p>{/if}
+				{#if c.quote}
+					<blockquote>{c.quote}</blockquote>
+					{#if !c.quote_found}<p class="muted">The grader quoted words that are not in your answer, so this grade is suspect: grade it again.</p>{/if}
+				{/if}
+			</li>
+		{/each}
+	</ol>
+{:else if s.tests?.length}
 	<table class="grid tests">
 		<thead>
 			<tr><th>Test</th><th>Result</th><th>Time</th><th>Memory</th>{#if s.score}<th>Right</th>{/if}</tr>
@@ -92,6 +113,21 @@
 	}
 	.sample {
 		margin-top: 0.75rem;
+	}
+	.feedback {
+		margin: 1rem 0 0;
+		padding-left: 1.25rem;
+		display: grid;
+		gap: 0.75rem;
+	}
+	.feedback p {
+		margin: 0.15rem 0;
+	}
+	.feedback blockquote {
+		margin: 0.3rem 0;
+		padding-left: 0.75rem;
+		border-left: 3px solid var(--border);
+		color: var(--muted);
 	}
 	h3 {
 		margin: 0 0 0.5rem;

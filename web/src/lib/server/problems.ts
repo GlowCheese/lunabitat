@@ -117,6 +117,7 @@ export function similarTo(p: Problem, all: Problem[], n = 5): ProblemSummary[] {
 /** A ready-to-edit solution file built from the signature in the statement. */
 export function starterCode(p: Problem, checkpoint = 0): string {
 	const c = checkpointOf(p, checkpoint) ?? checkpointOf(p, 0)!;
+	if (c.kind === 'text') return ''; // a written answer starts blank
 	const sig = signatureOf(c) ?? `def ${c.entry}(*args)`;
 	return `import numpy as np\n\n\n${sig}:\n    ...\n`;
 }

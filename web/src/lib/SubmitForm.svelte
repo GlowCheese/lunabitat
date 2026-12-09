@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import CodeEditor from '$lib/CodeEditor.svelte';
 
-	type Step = { kind: 'code' | 'predictions'; entry: string; libraries: string[]; time_budget: number | null; needs: string[] };
+	type Step = { kind: 'code' | 'predictions' | 'text'; entry: string; libraries: string[]; time_budget: number | null; needs: string[] };
 
 	let {
 		step,
@@ -11,7 +11,8 @@
 		failed,
 		action,
 		checkpoint,
-		facts
+		facts,
+		rubric
 	}: {
 		step: Step;
 		/** Where the editor keeps its draft (per problem, or per checkpoint). */
@@ -23,8 +24,44 @@
 		/** The checkpoint this form answers, inside an attempt (D-014). */
 		checkpoint?: number;
 		facts?: Snippet;
+		/** A text checkpoint's rubric (D-012): what the grader looks for. */
+		rubric?: { html: string; need: number | null } | null;
 	} = $props();
+
+	// A written answer keeps a draft in the browser, like the code editor does.
+	const draftStore = () => `lunabitat:draft:${draftKey}`;
+	let text = $state('');
+	$effect.pre(() => {
+		if (step.kind !== 'text') return;
+		let saved: string | null = null;
+		try {
+			saved = localStorage.getItem(draftStore());
+		} catch {
+			// storage unavailable
+		}
+		text = failed?.code ?? saved ?? '';
+	});
+	function keep() {
+		try {
+			localStorage.setItem(draftStore(), text);
+		} catch {
+			// storage unavailable: the draft lives as long as the page
+		}
+	}
+	const words = $derived(text.trim() ? text.trim().split(/\s+/).length : 0);
 </script>
+
+{#if step.kind === 'text' && rubric}
+	<section class="rubric">
+		<h3>How it is graded</h3>
+		<p class="muted">
+			An AI model grades your answer against these criteria, quoting the passage that earned each one{#if rubric.need !== null}; you pass with {Math.round(rubric.need * 100)}% of the points{/if}.
+			If its grade looks wrong, you can have it graded again.
+		</p>
+		<!-- eslint-disable-next-line svelte/no-at-html-tags -- rendered server-side from the problem's rubric.md -->
+		{@html rubric.html}
+	</section>
+{/if}
 
 <form method="POST" enctype="multipart/form-data" {action}>
 	{#if checkpoint !== undefined}<input type="hidden" name="checkpoint" value={checkpoint} />{/if}
@@ -33,6 +70,9 @@
 		{#if step.kind === 'predictions'}
 			<dt>Answer</dt>
 			<dd>an .npy file of predictions for the test inputs (<code>np.save("predictions.npy", predictions)</code>)</dd>
+		{:else if step.kind === 'text'}
+			<dt>Answer</dt>
+			<dd>written, in your own words (Markdown is fine), at most 20,000 characters</dd>
 		{:else}
 			<dt>Language</dt>
 			<dd>Python, implement <code>{step.entry}</code></dd>
@@ -47,7 +87,7 @@
 			<dt>Time</dt>
 			<dd>{step.time_budget} s per test</dd>
 		{/if}
-		{#if step.needs.length}
+		{#if step.needs.length && step.kind !== 'text'}
 			<dt>Judged on</dt>
 			<dd>a machine with {step.needs.join(', ')}</dd>
 		{/if}
@@ -56,6 +96,11 @@
 		<label>
 			Predictions file
 			<input type="file" name="file" accept=".npy" required />
+		</label>
+	{:else if step.kind === 'text'}
+		<label>
+			Your answer <span class="muted">· {words} words</span>
+			<textarea name="code" rows="14" maxlength="20000" bind:value={text} oninput={keep} required></textarea>
 		</label>
 	{:else}
 		{#key draftKey}
@@ -95,6 +140,21 @@
 	.error {
 		color: var(--bad);
 		margin: 0;
+	}
+	textarea {
+		width: 100%;
+		font: inherit;
+		line-height: 1.5;
+		padding: 0.6rem;
+		resize: vertical;
+		box-sizing: border-box;
+	}
+	.rubric {
+		margin-bottom: 1rem;
+	}
+	.rubric h3 {
+		margin: 0 0 0.3rem;
+		font-size: 1rem;
 	}
 	button {
 		justify-self: start;
