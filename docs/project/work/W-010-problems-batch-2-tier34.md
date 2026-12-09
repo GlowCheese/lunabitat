@@ -22,7 +22,9 @@ updated: 2026-12-08
 
 **Steps**: these come before W-009's last tier-1 problem (`kmeans-colors`): v2 first. Start a composer whenever a slot frees (at most 3 agents, reviewers included); review one at a time; quiet verify with `LUNABITAT_WORKER_CAPS=gpu`; `web/scripts/e2e-attempt.mjs` style check through the dev web; commit; PR.
 
-**State (2026-12-09)**: all five problems and W-009's `kmeans-colors` are reviewed, committed, verified (GPU caps) and walked through the dev web (`e2e-problems.mjs`, `e2e-attempt-refs.mjs`); the branch `claude/problems-batch-1-rest` is ready for its PR.
+**State (2026-12-09)**: all five problems and W-009's `kmeans-colors` are reviewed, committed, verified (GPU caps) and walked through the dev web (`e2e-problems.mjs`, `e2e-attempt-refs.mjs`); merged in PR #27 (2026-12-09). Main's CI then failed on two wrong solutions that passed on the CI runner (`kmeans-colors`' MLE one-liner, which numpy squared in place, and `distance-transform`'s column scan, 6 to 20 times slower than the reference depending on the machine); fixed on `claude/fix-ci-wrong-solutions`, so the deploy waits for that PR.
+
+**Left**: once deployed, time on the Pi a loop-over-centres solution of `kmeans-colors` against its limit, and the first sample draw of `transfer-learning` (its gen.py runs the backbone in numpy). Then this item is done.
 
 **Done**:
 - `keypoint-heatmaps` reviewed, fixed and committed (a DeepPose cascade and a hand-made pipeline also pass; the texts say so; making the hand-made route fail would need distractor quads, left for later).
