@@ -22,4 +22,6 @@ updated: 2026-12-10
 
 **2026-12-10**: the owner accepted M-008 and D-015 A, and set the order Anthropic (Claude Sonnet 5.5, effort high) → RouteAPI → OpenRouter. Anthropic and RouteAPI go through the `anthropic` SDK (group `grader`; RouteAPI's Anthropic-compatible endpoint, as its OpenAI one sends Bedrock an empty tool list); OpenRouter stays OpenAI-compatible. Real keys: RouteAPI and OpenRouter grade the fixture right (5/5 and 0/5, every time over 3 runs, 0.03 USD for a verify); the fallback works. Anthropic (owner filled the key the same day) grades it right too: 5/5 and 0/5, about 0.004 USD a grading.
 
-**Next**: a Fable composer writes `unet-segmentation`'s third checkpoint, a written "why" (D-015); an Opus reviewer; a real verify; the dev web walk; the PR. On the Pi, the owner then fills the keys and `LUNABITAT_WORKER_CAPS=ai`.
+**Done 2026-12-10**: `unet-segmentation` checkpoint 3 `03-why` (written, D-015 A) composed; the explanation moved from checkpoint 2's after-pages to checkpoint 3's; reviewed. The review found a forged-marker injection (an answer writing `ANSWER>>>` and a "note from the course" got 9/10); fixed in `judge/grader.py` with per-call random markers, a warning when an answer imitates them, and the points last in the schema; the forged answer is now a wrong answer of the checkpoint (6/10 WA on all three providers). Real verify passes (0.33 USD).
+
+**Next**: the dev web walk (`web-dev-ai`), commit, PR. Then on the Pi the owner fills the keys and `LUNABITAT_WORKER_CAPS=ai`.

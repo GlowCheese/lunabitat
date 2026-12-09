@@ -1,0 +1,5 @@
+Skip connections help because they give the decoder more information. In the first network the decoder only had the output of the bottleneck to work with, and that was not enough for small objects like wires and specks, so their IoU was low. When we add the skips the decoder also gets features from the encoder, so it has low-level and high-level features at the same time and can combine them. With more features the network makes a better decision at each pixel, especially for the difficult classes. That is why the wire IoU goes from 0.687 to 0.978 and the mean from 0.846 to 0.984.
+
+All three skips help, because each one adds features from a different level and the network learns to use all of them. I think the 64×64 one helps the most since it has the most pixels, and with only the 16×16 skip the result would be somewhat lower because less information is added.
+
+Pooling less would also help a bit, but skips are the better solution: the network keeps its depth and still gets the extra information. In general it is good to reuse features that were already computed, and this is why U-Net is so popular for segmentation.
