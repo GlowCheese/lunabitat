@@ -2,11 +2,11 @@
 id: W-005
 kind: work
 title: Prepare v2 (tiers 3–4)
-summary: v2 started; D-009 to D-013 accepted; worker, multi-step format and catalog done; first tier-3 problem written (linear-to-cnn); next are the AI grader (D-012) and more tier-3 problems.
+summary: v2 started; D-009 to D-014 accepted; worker, multi-step format and catalog done; six tier-3 problems on main; next are the AI grader (D-012) and more tier-3/4 problems.
 level: tech
 status: active
 links: [v2, D-009, D-010, D-011, D-012, D-013]
-updated: 2026-11-26
+updated: 2026-12-09
 ---
 
 **Done**: v1 released, v2 active, F-005 deferred, F-007/8/9 shipped. D-009 A: backups and quiet logs (`deploy/backup/`, `deploy/pi-quiet-logs.sh`, M-004), merged in #12; the owner still runs the setup (sudo).
@@ -26,7 +26,7 @@ D-014 A (a multi-step problem done as one attempt of pages) is built on branch `
    - The `torch` group (cu132 wheels, the driver's CUDA 13.2) is locked; environments are built with `uv sync`, which knows PyTorch's index.
 3. D-012 AI grader: an OpenAI-compatible client, RouteAPI first, OpenRouter on error. Keys, base URL and spend cap go in `.env` placeholders. Rubric checks run in verify.
 4. **What the owner wants from new problems now (2026-11-27): tiers 3–4, for v2.** Tiers 1–2 are already dense and the owner practises them daily; batch 1 (W-009) went mostly to tier 1, which the owner accepted as gap-filling and a bridge to tier 3. After the Fable reset, finish W-009's four cut-off problems, then compose tier 3–4 problems (`learning`, `cnn`, `dense`, `deploy`, `real-data` topics), as AUTHORING step 1 already says.
-   Tier-3 problems: `linear-to-cnn` is the first (softmax regression in numpy, then a CNN on the GPU). More come from the coverage gaps of the `learning`, `cnn`, `dense` and `deploy` topics.
+   Tier-3 problems on main (2026-12-09): `linear-to-cnn`, then batch 2 (#27, #28): `keypoint-heatmaps`, `unet-segmentation`, `grid-detector`, `batchnorm-deep-net`, `transfer-learning`; batch 1 is finished too (60 problems). More come from the coverage gaps of the `learning`, `cnn`, `dense` and `deploy` topics, through the ideas step of M-007 (a Fable ideas agent proposes, the owner picks). Tier 4 waits for the owner's photos (F-004).
 
 **RouteAPI** (docs: https://www.routeapi.ai/docs/en/quick-start/):
 - OpenAI-compatible at `https://api.routeapi.ai/v1`, with a Bearer token.
