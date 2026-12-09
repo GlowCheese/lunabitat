@@ -4,7 +4,7 @@
 Lunabitat là kho bài luyện Computer Vision kiểu Codeforces. Claude research và soạn đề theo chủ đề, độ khó, hoặc tương tự bài cũ. Mỗi bài có bộ chấm tự động: AC, WA, TLE, RTE, hoặc metric vượt ngưỡng. Bài thiếu data thì hệ thống gửi yêu cầu để bạn tự chụp quanh mình.
 
 - **Người dùng**: 1 người (owner).
-- **Đang ở**: v0 đã phát hành (2026-11-15), chạy tại https://lunabitat.glowo.io.vn; kho có 42 bài; đang ở v1: một tuần dùng thử và cải thiện nhỏ.
+- **Đang ở**: v0 đã phát hành (2026-11-15), chạy tại https://lunabitat.glowo.io.vn; kho có 60 bài; đang ở v1: một tuần dùng thử và cải thiện nhỏ.
 - **Mảng (`area`)**: `problems` (kho đề, sinh đề), `judge` (bộ chấm), `web` (chạy trên Pi5), `compute` (máy RTX 5060 Ti, Colab, Kaggle).
 
 ## Cách làm việc với owner
@@ -14,7 +14,7 @@ Lunabitat là kho bài luyện Computer Vision kiểu Codeforces. Claude researc
 - Những gì ở tầng owner do owner quyết. Claude đề xuất bằng mục `proposed`, theo mẫu vấn đề, phương án, khuyến nghị.
 - Không viết tài liệu bàn giao riêng. Việc dở dang ghi vào `work/`.
 - Bước cần root/sudo, hoặc đẩy lên dịch vụ bên ngoài (GitHub…): chuẩn bị sẵn rồi hỏi owner.
-- Claude (Opus 5.5) trao đổi trực tiếp với bạn và chịu trách nhiệm phát triển cả hệ sinh thái Lunabitat. Soạn đề thì giao cho subagent: Fable 5.2 (effort high) soạn, Opus 5.5 (effort high) soát đề mới; quy trình ở M-007.
+- Claude (Opus 5.5) chủ yếu làm việc trực tiếp với bạn để xây Lunabitat (bạn nhắc 2026-12-08). Mở rộng kho đề: một subagent Fable 5.2 (effort high) đề xuất ý tưởng, Claude xem lại rồi báo bạn, bạn chọn thì mới soạn: Fable 5.2 (high) soạn, Opus 5.5 (high) soát; quy trình ở M-007.
 - Ít agent chạy cùng lúc (bạn nhắc 2026-11-27): nhiều agent dễ mất kiểm soát, khó fallback, nhanh cạn usage, và Fable đắt. Mặc định tối đa 3 agent cùng lúc; cần nhiều hơn thì hỏi trước. Agent soát chạy lần lượt, không bao giờ 2 agent soát cùng lúc (dễ conflict).
 
 ## Thư mục này

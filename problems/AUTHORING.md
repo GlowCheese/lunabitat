@@ -2,7 +2,9 @@
 
 How new problems are written (D-013, M-007). The session that talks to the owner orchestrates; a composer agent writes each problem and a separate reviewer agent checks it. The folder format is the docstring of `judge/judge.py`; the skill vocabulary is `problems/SYLLABUS.md`.
 
-## 1. Pick (orchestrator)
+## 1. Pick (ideas agent, orchestrator, owner)
+
+Ideas come first and the owner picks (PROJECT.md): an ideas agent (Agent tool, `model: "fable"`, `effort: "high"`) proposes problems for the active version from the coverage map and the catalog, each with the idea the solver should come away with; the orchestrator vets them (duplicates, fit, cost) and reports to the owner, who chooses. Only the chosen ones are composed. The ideas agent and the orchestrator use:
 
 1. `uv run judge/judge.py coverage`: skills with no problem (`-`) or only one, in the tiers of the active version (`docs/project/versions/`), unless the owner asked for something specific.
 2. `uv run judge/judge.py catalog`: every problem on one line. Find the 2–3 nearest problems: same skills, `similar:`, same tier and rating band.
@@ -14,7 +16,7 @@ One agent per problem, Agent tool with `model: "fable"`, `effort: "high"`. The b
 
 House style, from the existing bank:
 
-- **Statement** (English, D-004): a short opening on why the technique matters in real vision; the exact definition (formula, conventions: `x` is the column, borders, rounding, ties); `## Task` with the `solve` signature and every constraint gen.py uses; `## Judging` when the check is not exact equality; `## Example` small enough to verify by hand; `## Note` pointing at the efficient idea or the classic pitfall, never at a complete solution.
+- **Statement** (English, D-004): a short opening on why the technique matters in real vision; the exact definition (formula, conventions: `x` is the column, borders, rounding, ties); `## Task` with the `solve` signature, on one line (the web reads one line; verify checks), and every constraint gen.py uses; `## Judging` when the check is not exact equality; `## Example` small enough to verify by hand; `## Note` pointing at the efficient idea or the classic pitfall, never at a complete solution.
 - **Formulas in LaTeX** (KaTeX renders them on the web): `$…$` inside a sentence, `$$…$$` on lines of their own for a displayed formula, one formula per block. Mathematical symbols, inequalities and constraints are LaTeX too (`$\theta$`, `$\sigma^2$`, `$(-\pi/2, \pi/2]$`, `$1 \le H, W \le 2048$`). Code stays code in backticks: argument and function names as the solver types them, shapes such as `(H, W)`, dtypes, numpy calls, and Python in ```python blocks. A literal dollar sign is `\$`. `problems/blob-moments/problem.md` is the model.
 - **Frontmatter**: `title`, `tier`, `rating` (800–1600 so far; harder than the nearest problems only if it really is), `tags` (coarse, the web's filter), `similar`, `skills`, `gist` (one line, what is computed, no ` #`), `composer` (the composer's model, e.g. `Fable 5.2`), plus `libraries`, `needs`, `samples`, `tolerance` as needed. The orchestrator adds `reviewer` (the reviewer's model, e.g. `Opus 5.5`) once the review's findings are applied; the problem page shows both.
 - **Tests** (gen.py, seeded): hand-made edge cases first (1×1, borders, ties, empty, extremes), then random ones growing to the largest size the constraints allow. When efficiency is part of the point, the largest tests make the naive method TLE; otherwise keep them small enough to judge quickly on the Pi.
@@ -35,4 +37,4 @@ A fresh agent, Agent tool with `model: "opus"`, `effort: "high"`, given the slug
 
 ## 4. Land (orchestrator)
 
-Send the findings back to the composer (SendMessage) or fix small ones directly; review again after substantial changes. Then `uv run judge/judge.py verify` over the whole bank. Verify exercises the judge only, so also open the problem in the web: the dev server (`.claude/launch.json`, `web-dev`) against `lunabitat_dev` after `pnpm migrate`, with every checkpoint's page drawn and `ref.py` submitted to each through the page. For one-step problems `web/scripts/e2e-problems.mjs <slug>…` does it: page and samples, `ref.py` AC, the first wrong solution failing. Then commit the problems.
+Send the findings back to the composer (SendMessage) or fix small ones directly; review again after substantial changes. Then `uv run judge/judge.py verify` over the whole bank. Verify exercises the judge only, so also open the problem in the web: the dev server (`.claude/launch.json`, `web-dev`) against `lunabitat_dev` after `pnpm migrate`, with every checkpoint's page drawn and `ref.py` submitted to each through the page. For one-step problems `web/scripts/e2e-problems.mjs <slug>…` does it: page and samples, `ref.py` AC, the first wrong solution failing. For multi-step problems `web/scripts/e2e-attempt-refs.mjs <slug>…` does it: an attempt with each checkpoint's `ref.py`, ending Accepted, then every page opened and checked for formulas that did not render. Then commit the problems.

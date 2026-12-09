@@ -64,6 +64,17 @@ def unsafe_frontmatter(path: Path, name: str) -> list[str]:
     return out
 
 
+def wrapped_signature(statement: str, entry: str, name: str) -> list[str]:
+    """A `def solve(` line whose parameters go on past the line: the web reads the signature from
+    one line (signatureOf in web/src/lib/server/problems.ts), so the overview would show it cut off
+    and the starter file would not compile."""
+    out = []
+    for n, line in enumerate(statement.splitlines(), 1):
+        if f"def {entry}(" in line and ")" not in line.split(f"def {entry}(", 1)[1]:
+            out.append(f"{name}: the `def {entry}(` signature (statement line {n}) must fit on one line; the web reads only that line")
+    return out
+
+
 def check(problems: list[dict], syllabus: Path) -> list[str]:
     """Why each problem does not fit the catalog: no gist, no skills, a skill not in the syllabus."""
     if not syllabus.is_file():
