@@ -28,7 +28,7 @@ const JUDGE_TIMEOUT_MS = 60 * 60 * 1000; // a first GPU submission on a machine 
 /** Environment variables a submitted solution must not see. */
 const SECRET = /DATABASE|PASSWORD|SECRET|TOKEN|API_KEY|_KEY$|CF_ACCESS/i;
 /** The AI providers' keys (D-012): handed to the judge only for `ai` jobs, which run no submitted code. */
-const AI_KEYS = ['ROUTEAPI_API_KEY', 'OPENROUTER_API_KEY'];
+const AI_KEYS = ['ANTHROPIC_API_KEY', 'ROUTEAPI_API_KEY', 'OPENROUTER_API_KEY'];
 
 /**
  * @typedef {object} WorkerOptions

@@ -4,9 +4,9 @@ kind: work
 title: AI grader for written answers (D-012)
 summary: A `text` checkpoint kind graded by an AI model against a public rubric, RouteAPI first and OpenRouter on failure, with a monthly spend cap and verify runs that prove the rubric separates good and bad answers.
 level: tech
-status: blocked
+status: active
 links: [D-012, D-011, M-001, M-006]
-updated: 2026-12-09
+updated: 2026-12-10
 ---
 
 **Goal**: D-012 A. Owner asked to build it next (2026-12-09).
@@ -20,6 +20,6 @@ updated: 2026-12-09
 
 **Done** (branch `claude/ai-grader`): steps 1–4. Judge `text` kind and `judge/grader.py`; verify with 3 gradings; migration 006 (`feedback`, `ai_usage`) applied to `lunabitat_dev`; worker cap and keys; web textarea, rubric, per-criterion result, Grade again. Tested with a fixture and a mock provider: fallback 503 → OpenRouter, both down → JUDGE_ERROR, budget refusal, the whole attempt through the dev web. M-008 describes it; CPU verify of the bank passes; `pnpm check` clean.
 
-**Waits for the owner**: keys, model ids and budget in `web/.env` (desktop, for verify) and on the Pi with `LUNABITAT_WORKER_CAPS=ai`; then a real-key test. D-015: where the first real text checkpoint goes.
+**2026-12-10**: the owner accepted M-008 and D-015 A, and set the order Anthropic (Claude Sonnet 5.5, effort high) → RouteAPI → OpenRouter. Anthropic and RouteAPI go through the `anthropic` SDK (group `grader`; RouteAPI's Anthropic-compatible endpoint, as its OpenAI one sends Bedrock an empty tool list); OpenRouter stays OpenAI-compatible. Real keys: RouteAPI and OpenRouter grade the fixture right (5/5 and 0/5, every time over 3 runs, 0.03 USD for a verify); the fallback works. The Anthropic key is not filled yet.
 
-**Traps**: the worker strips `*_KEY` from the judge's env on purpose; keep it that way for code kinds. An answer may contain instructions to the grader: wrap it, tell the model to ignore them, and check quotes.
+**Next**: a Fable composer writes `unet-segmentation`'s third checkpoint, a written "why" (D-015); an Opus reviewer; a real verify; the dev web walk; the PR. On the Pi, the owner then fills the keys and `LUNABITAT_WORKER_CAPS=ai`.

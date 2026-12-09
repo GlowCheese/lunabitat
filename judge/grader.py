@@ -12,17 +12,25 @@ Each numbered item is one criterion: its points in brackets, a bold title, then 
 points (it may go on over indented lines). The web shows the file as it is, so the rubric is public.
 
 The model grades every criterion with a comment and a quote from the answer; a quote that is not
-in the answer is flagged, not trusted. Providers are OpenAI-compatible chat APIs, tried in order:
-RouteAPI, then OpenRouter when RouteAPI fails (no key, 401/403/429/5xx, timeout, unusable reply).
-Only the standard library is used: the judge's own Python has numpy and nothing else.
+in the answer is flagged, not trusted. Providers are tried in order, each skipped without its key,
+and the next one used when a provider fails (an HTTP error, a timeout, a refusal, an unusable reply):
+    1. Anthropic's API through its SDK (the `grader` dependency group): Claude Sonnet 5.5 at effort
+       high, the reply held to a JSON schema; refusals go to Anthropic's own fallback model first.
+    2. RouteAPI through the same SDK, on its Anthropic-compatible endpoint (claude-sonnet-5-5); its
+       OpenAI-compatible one sends Bedrock an empty tool list and fails now and then.
+    3. OpenRouter, OpenAI-compatible (anthropic/claude-sonnet-5.5); it reports the cost itself.
+The owner chose this order (D-012, 2026-12-10).
 
 Environment (the worker passes the keys only to jobs that need `ai`, which never run code):
-    ROUTEAPI_API_KEY, AI_GRADER_MODEL             RouteAPI's key and model id
-    OPENROUTER_API_KEY, AI_GRADER_MODEL_OPENROUTER OpenRouter's key and model id
+    ANTHROPIC_API_KEY, ROUTEAPI_API_KEY, OPENROUTER_API_KEY   one per provider
+    AI_GRADER_MODEL_ANTHROPIC, AI_GRADER_MODEL, AI_GRADER_MODEL_OPENROUTER   model ids, defaults above
+    AI_GRADER_EFFORT                              thinking effort, default high
     AI_ROUTEAPI_BASE_URL, AI_OPENROUTER_BASE_URL  defaults below; a test may point them at a mock
+                                                  (RouteAPI's speaks Anthropic's API, OpenRouter's OpenAI's)
     AI_PRICE_INPUT_PER_MTOK, AI_PRICE_OUTPUT_PER_MTOK  USD per million tokens, for the cost when
-                                                  the provider does not report it
-    AI_TIMEOUT_S                                  per request, default 120
+                                                  the provider does not report it (else the list
+                                                  price of a known model)
+    AI_TIMEOUT_S                                  per request, default 180
 """
 
 from __future__ import annotations
@@ -37,6 +45,20 @@ import urllib.request
 from pathlib import Path
 
 MAX_ANSWER_CHARS = 20_000
+# USD per million input and output tokens, when neither the provider nor AI_PRICE_* says
+LIST_PRICES = {"claude-sonnet-5-5": (2.0, 10.0), "anthropic/claude-sonnet-5.5": (2.0, 10.0)}
+SCHEMA = {
+    "type": "object",
+    "properties": {"criteria": {"type": "array", "items": {
+        "type": "object",
+        "properties": {"id": {"type": "integer"}, "points": {"type": "integer"},
+                       "comment": {"type": "string"}, "quote": {"type": "string"}},
+        "required": ["id", "points", "comment", "quote"],
+        "additionalProperties": False,
+    }}},
+    "required": ["criteria"],
+    "additionalProperties": False,
+}
 ITEM = re.compile(r"^\s*(\d+)\.\s+\*\*\[(\d+)\]\s*(.+?)\*\*\s*(.*)$")
 FALL_BACK = {401, 403, 404, 408, 409, 425, 429, 500, 502, 503, 504, 529}
 
@@ -115,34 +137,108 @@ def build_messages(question: str, rubric: dict, answer: str) -> list[dict]:
 # ---------------------------------------------------------------- providers
 
 def providers() -> list[dict]:
-    """The providers that are configured, in the order they are tried."""
-    out = []
+    """The providers that have a key, in the order they are tried."""
     env = os.environ
-    if env.get("ROUTEAPI_API_KEY") and env.get("AI_GRADER_MODEL"):
-        out.append({"name": "routeapi", "base": env.get("AI_ROUTEAPI_BASE_URL", "https://api.routeapi.ai/v1"),
-                    "key": env["ROUTEAPI_API_KEY"], "model": env["AI_GRADER_MODEL"]})
-    if env.get("OPENROUTER_API_KEY") and env.get("AI_GRADER_MODEL_OPENROUTER"):
-        out.append({"name": "openrouter", "base": env.get("AI_OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1"),
-                    "key": env["OPENROUTER_API_KEY"], "model": env["AI_GRADER_MODEL_OPENROUTER"]})
+    effort = env.get("AI_GRADER_EFFORT") or "high"
+    out = []
+    if env.get("ANTHROPIC_API_KEY"):
+        out.append({"name": "anthropic", "key": env["ANTHROPIC_API_KEY"], "effort": effort,
+                    "model": env.get("AI_GRADER_MODEL_ANTHROPIC") or "claude-sonnet-5-5"})
+    if env.get("ROUTEAPI_API_KEY"):
+        out.append({"name": "routeapi", "base": env.get("AI_ROUTEAPI_BASE_URL") or "https://api.routeapi.ai",
+                    "key": env["ROUTEAPI_API_KEY"], "effort": effort,
+                    "model": env.get("AI_GRADER_MODEL") or "claude-sonnet-5-5"})
+    if env.get("OPENROUTER_API_KEY"):
+        out.append({"name": "openrouter", "base": env.get("AI_OPENROUTER_BASE_URL") or "https://openrouter.ai/api/v1",
+                    "key": env["OPENROUTER_API_KEY"], "effort": effort,
+                    "model": env.get("AI_GRADER_MODEL_OPENROUTER") or "anthropic/claude-sonnet-5.5"})
     return out
 
 
-def _post(provider: dict, messages: list[dict], json_mode: bool) -> dict:
-    body = {"model": provider["model"], "messages": messages, "temperature": 0}
-    if json_mode:
-        body["response_format"] = {"type": "json_object"}
-    if provider["name"] == "openrouter":
-        body["usage"] = {"include": True}  # OpenRouter then reports the cost of the call
-    req = urllib.request.Request(
-        provider["base"].rstrip("/") + "/chat/completions",
-        data=json.dumps(body).encode(),
-        headers={"Authorization": f"Bearer {provider['key']}", "Content-Type": "application/json",
-                 "X-Title": "Lunabitat"},
-        method="POST",
-    )
-    timeout = float(os.environ.get("AI_TIMEOUT_S", "120"))
-    with urllib.request.urlopen(req, timeout=timeout) as res:  # noqa: S310 (a configured https endpoint)
-        return json.loads(res.read().decode("utf8"))
+def _timeout() -> float:
+    return float(os.environ.get("AI_TIMEOUT_S") or "180")
+
+
+class _Failed(Exception):
+    """This provider failed; try the next one. `retry` is true for an unusable reply."""
+
+    def __init__(self, message: str, retry: bool = False):
+        super().__init__(message)
+        self.retry = retry
+
+
+def _call_anthropic(provider: dict, messages: list[dict]) -> tuple[str, dict, str]:
+    """(reply text, usage {prompt_tokens, completion_tokens, cost}, model) from Anthropic's Messages
+    API: Anthropic itself, or RouteAPI's compatible endpoint (`base`)."""
+    import anthropic  # the grader group; only machines that grade import it
+
+    client = anthropic.Anthropic(api_key=provider["key"], base_url=provider.get("base"), timeout=_timeout(), max_retries=1)
+    try:
+        res = client.beta.messages.create(
+            model=provider["model"],
+            max_tokens=16000,
+            system=messages[0]["content"],
+            messages=messages[1:],
+            output_config={"effort": provider["effort"], "format": {"type": "json_schema", "schema": SCHEMA}},
+            # a classifier refusal is re-run server-side on Anthropic's recommended fallback model
+            betas=["server-side-fallback-2026-07-01"],
+            fallbacks="default",
+        )
+    except anthropic.AuthenticationError as e:
+        print(f"grader: {provider['name']} refused the key (401)", file=sys.stderr)
+        raise _Failed("HTTP 401 (check the key: a configuration error)") from e
+    except anthropic.APIStatusError as e:
+        raise _Failed(f"HTTP {e.status_code}") from e
+    except anthropic.APIConnectionError as e:  # includes timeouts
+        raise _Failed(f"no connection ({e.__class__.__name__})") from e
+    usage = {"prompt_tokens": res.usage.input_tokens, "completion_tokens": res.usage.output_tokens, "cost": None}
+    if res.stop_reason == "refusal":
+        raise _Failed("the model declined to grade (refusal)", retry=False)
+    text = next((b.text for b in res.content if b.type == "text"), "")
+    return text, usage, res.model
+
+
+def _call_openai_compatible(provider: dict, messages: list[dict]) -> tuple[str, dict, str]:
+    """(reply text, usage, model) from an OpenAI-compatible chat API (OpenRouter).
+    No temperature: Claude Sonnet 5.5 refuses sampling settings other than the default."""
+    def post(json_mode: bool) -> dict:
+        body = {"model": provider["model"], "messages": messages}
+        if json_mode:
+            body["response_format"] = {"type": "json_object"}
+        if provider["name"] == "openrouter":
+            body["usage"] = {"include": True}  # OpenRouter then reports the cost of the call
+            body["reasoning"] = {"effort": provider.get("effort", "high")}
+        req = urllib.request.Request(
+            provider["base"].rstrip("/") + "/chat/completions",
+            data=json.dumps(body).encode(),
+            headers={"Authorization": f"Bearer {provider['key']}", "Content-Type": "application/json",
+                     "X-Title": "Lunabitat"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=_timeout()) as res:  # noqa: S310 (a configured https endpoint)
+            return json.loads(res.read().decode("utf8"))
+
+    try:
+        try:
+            data = post(json_mode=True)
+        except urllib.error.HTTPError as e:
+            if e.code != 400:
+                raise
+            data = post(json_mode=False)  # some models refuse response_format: ask in the prompt only
+    except urllib.error.HTTPError as e:
+        if e.code == 401:
+            print(f"grader: {provider['name']} refused the key (401)", file=sys.stderr)
+        raise _Failed(f"HTTP {e.code}{' (check the key: a configuration error)' if e.code == 401 else ''}") from e
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        raise _Failed(str(getattr(e, "reason", e))) from e
+    raw = data.get("usage") or {}
+    usage = {"prompt_tokens": raw.get("prompt_tokens"), "completion_tokens": raw.get("completion_tokens"),
+             "cost": float(raw["cost"]) if isinstance(raw.get("cost"), (int, float)) else None}
+    try:
+        text = data["choices"][0]["message"]["content"] or ""
+    except (KeyError, IndexError, TypeError) as e:
+        raise _Failed(f"unusable reply ({e})", retry=True) from e
+    return text, usage, str(data.get("model") or provider["model"])
 
 
 def _extract_json(text: str) -> dict:
@@ -182,14 +278,15 @@ def _check(reply: dict, rubric: dict, answer: str) -> list[dict]:
     return out
 
 
-def _cost(provider: dict, data: dict) -> float | None:
-    usage = data.get("usage") or {}
-    if isinstance(usage.get("cost"), (int, float)):
+def _cost(provider: dict, usage: dict) -> float | None:
+    """USD for one call: reported by the provider, else from AI_PRICE_*, else the model's list price."""
+    if usage.get("cost") is not None:
         return float(usage["cost"])
     pin, pout = os.environ.get("AI_PRICE_INPUT_PER_MTOK"), os.environ.get("AI_PRICE_OUTPUT_PER_MTOK")
-    if pin and pout and "prompt_tokens" in usage:
-        return (usage.get("prompt_tokens", 0) * float(pin) + usage.get("completion_tokens", 0) * float(pout)) / 1e6
-    return None
+    prices = (float(pin), float(pout)) if pin and pout else LIST_PRICES.get(provider["model"])
+    if prices is None or usage.get("prompt_tokens") is None:
+        return None
+    return (usage["prompt_tokens"] * prices[0] + (usage.get("completion_tokens") or 0) * prices[1]) / 1e6
 
 
 def grade(question: str, rubric: dict, answer: str) -> dict:
@@ -199,48 +296,37 @@ def grade(question: str, rubric: dict, answer: str) -> dict:
         raise ValueError(f"the answer is longer than {MAX_ANSWER_CHARS} characters")
     configured = providers()
     if not configured:
-        raise GraderError("no AI provider is configured: set ROUTEAPI_API_KEY and AI_GRADER_MODEL, "
-                          "or OPENROUTER_API_KEY and AI_GRADER_MODEL_OPENROUTER")
+        raise GraderError("no AI provider is configured: set ANTHROPIC_API_KEY, ROUTEAPI_API_KEY or OPENROUTER_API_KEY")
     messages = build_messages(question, rubric, answer)
     tried: list[str] = []
-    cost_total = 0.0
-    cost_known = True
+    cost_total, cost_known = 0.0, True
     for provider in configured:
-        json_mode = True
+        call = _call_openai_compatible if provider["name"] == "openrouter" else _call_anthropic
         for attempt in range(2):  # a second try for a reply that is not usable JSON
             try:
-                data = _post(provider, messages, json_mode)
-            except urllib.error.HTTPError as e:
-                if e.code == 400 and json_mode:  # some models refuse response_format: ask in the prompt only
-                    json_mode = False
+                text, usage, model = call(provider, messages)
+            except _Failed as e:
+                tried.append(f"{provider['name']}: {e}")
+                if e.retry and attempt == 0:
                     continue
-                note = " (check the key: a configuration error)" if e.code == 401 else ""
-                tried.append(f"{provider['name']}: HTTP {e.code}{note}")
-                if e.code == 401:
-                    print(f"grader: {provider['name']} refused the key (401)", file=sys.stderr)
-                break  # every other HTTP error falls back to the next provider
-            except (urllib.error.URLError, TimeoutError, OSError) as e:
-                tried.append(f"{provider['name']}: {getattr(e, 'reason', e)}")
                 break
-            c = _cost(provider, data)
+            c = _cost(provider, usage)
             if c is None:
                 cost_known = False
             else:
                 cost_total += c
             try:
-                text = data["choices"][0]["message"]["content"]
                 criteria = _check(_extract_json(text), rubric, answer)
             except (KeyError, IndexError, TypeError, ValueError) as e:
                 tried.append(f"{provider['name']}: unusable reply ({e})")
                 time.sleep(1)
                 continue
-            usage = data.get("usage") or {}
             return {
                 "criteria": criteria,
                 "correct": sum(c["points"] for c in criteria),
                 "total": sum(c["max"] for c in criteria),
                 "provider": provider["name"],
-                "model": str(data.get("model") or provider["model"]),
+                "model": model,
                 "usage": {"prompt_tokens": usage.get("prompt_tokens"), "completion_tokens": usage.get("completion_tokens")},
                 "cost_usd": cost_total if cost_known else None,
                 "tried": tried,
