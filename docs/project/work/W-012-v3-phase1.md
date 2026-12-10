@@ -33,7 +33,7 @@ Free-shape fields no longer show the expected shape in a wrong answer's hint. Ju
 
 Composed, reviewed (Opus) and walked on the dev web: `mix-two-colours`, `descriptor-angles`, `split-along-a-line`, `cross-product-lines` (block `vectors`) and `columns-of-a-matrix` (block `linear-maps`). The review fixes after Fable's limit ran out were applied by the orchestrator.
 
-**Waiting for the owner**: open a PR for what is done, and whether to wait for Fable or let Opus compose the rest.
+**Waiting for Fable** (owner, 2026-12-10): a PR for what is done now; the remaining 10 problems wait for Fable, while the owner tries the first five.
 
 **Next**: Fable's limit resets 2026-12-14 06:00. Left: `vectors-gate`, the other four of `linear-maps` (`build-a-transform`, `rows-and-transposes`, `rotate-about-centre`, `linear-maps-gate`) and all five of `linear-systems`. Then the `gate:` lines in `linalg.md`, the bank verify, the dev web walk and a PR. The shared composer brief (rules learnt in review: no guessable fields, rejection rules written out in `variants.py`, `make(rng, index)` to spread modes) lives in the session scratchpad; its rules are now in `problems/AUTHORING.md`.
 
