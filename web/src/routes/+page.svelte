@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Rating from '$lib/Rating.svelte';
+	import { placeOf } from '$lib/subjects';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -40,7 +41,7 @@
 								{#each p.tags as t (t)}<a class="tag" href="/?tag={t}">{t}</a>{/each}
 							</div>
 						</td>
-						<td class="num">{p.tier}</td>
+						<td class="num">{placeOf(p, true)}</td>
 						<td class="num"><Rating rating={p.rating} /></td>
 					</tr>
 				{:else}

@@ -19,7 +19,10 @@ export type Checkpoint = {
 export type Problem = {
 	slug: string;
 	title: string;
-	tier: number;
+	/** CV problems only (D-001); a problem of another subject has none (D-016). */
+	tier?: number;
+	/** The syllabus file its skills come from (problems/syllabus/), cv when absent. */
+	subject?: string;
 	rating: number;
 	tags: string[];
 	similar?: string[];

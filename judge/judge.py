@@ -9,11 +9,12 @@
                                                       problems needing what LUNABITAT_WORKER_CAPS lacks are skipped
     python3 judge/judge.py envs [--prune]             build every problem's environment; --prune drops unused ones
     python3 judge/judge.py catalog                    every problem on one line: slug, tier, rating, skills, gist
-    python3 judge/judge.py coverage                   problems per skill of problems/SYLLABUS.md; gaps (D-013)
+    python3 judge/judge.py coverage                   problems per skill of the syllabus (problems/syllabus/); gaps (D-013)
 
 A problem lives in problems/<slug>/:
-    problem.md   frontmatter + statement (markdown); the frontmatter holds title, tier, rating, tags,
-                 similar, `skills: [id, ...]` (ids from problems/SYLLABUS.md) and `gist:` (one line:
+    problem.md   frontmatter + statement (markdown); the frontmatter holds title, `subject:` (a file
+                 of problems/syllabus/, default cv), tier (CV problems only, D-016), rating, tags,
+                 similar, `skills: [id, ...]` (ids from problems/syllabus/) and `gist:` (one line:
                  what the problem computes), which verify requires (judge/catalog.py, D-013), plus
                  `composer:` (the model that wrote it, required) and `reviewer:` (the one that
                  reviewed it, once a review was applied), shown on the problem page
@@ -86,7 +87,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PROBLEMS = Path(os.environ.get("LUNABITAT_PROBLEMS", ROOT / "problems"))
 CACHE = Path(os.environ.get("LUNABITAT_CACHE", ROOT / ".cache" / "judge"))
 RUNNER = Path(__file__).resolve().parent / "runner.py"
-SYLLABUS = PROBLEMS / "SYLLABUS.md"
+SYLLABUS = PROBLEMS / "syllabus"
 
 KINDS = ("code", "predictions", "text")  # how a checkpoint is submitted (D-011); more come with problems that need them
 VERIFY_TEXT_RUNS = 3  # gradings of each sample answer in verify (D-012)
@@ -683,7 +684,7 @@ def verify(slugs: list[str]) -> bool:
     valid YAML, as GitHub renders it, and a solve signature on one line (judge/catalog.py)."""
     problems = list_problems()
     slugs = slugs or [p["slug"] for p in problems]
-    errors = catalog.check([p for p in problems if p["slug"] in slugs], SYLLABUS)
+    errors = catalog.check([p for p in problems if p["slug"] in slugs], SYLLABUS, {p["slug"] for p in problems})
     for slug in slugs:
         for f in [PROBLEMS / slug / "problem.md", *(d / "checkpoint.md" for d in checkpoint_dirs(slug))]:
             errors += catalog.unsafe_frontmatter(f, str(f.relative_to(PROBLEMS)))
