@@ -4,7 +4,7 @@ kind: decision
 title: Thứ tự làm v3, mở đầu bằng một lộ trình đại số tuyến tính
 summary: Các phần của v3 (bản đồ kỹ năng, biến thể, kiểu nộp, lộ trình, trí nhớ, tương tác) dựa vào nhau; đề xuất cho một lộ trình thử nghiệm chạy trọn vòng trước, rồi mới mở rộng sang môn khác.
 level: owner
-status: proposed
+status: accepted
 links: [D-016, F-010, F-011, D-017, D-018]
 updated: 2026-12-10
 ---
@@ -18,3 +18,5 @@ updated: 2026-12-10
 - C. **Soạn nhiều bài toán trước** bằng kiểu nộp có sẵn. Có bài sớm, nhưng phải sửa khi có biến thể.
 
 **Recommendation**: A, mở đầu bằng đại số tuyến tính. Vòng đầu thử cả nền lẫn kiểu bài mới trên một môn nhỏ, lỗi thiết kế lộ ra sớm khi sửa còn rẻ. v2 vẫn chạy song song.
+
+**Owner chọn**: A (2026-12-10).

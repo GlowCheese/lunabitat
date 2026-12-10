@@ -4,7 +4,7 @@ kind: decision
 title: Mở rộng sang toán, ML và tín hiệu, với CV là đích
 summary: Lunabitat luyện thêm giải tích, đại số tuyến tính, xác suất thống kê, ML, tín hiệu và hệ thống; cần chọn các môn này đứng ở đâu so với CV.
 level: owner
-status: proposed
+status: accepted
 area: problems
 links: [D-001, D-013]
 updated: 2026-12-10
@@ -19,3 +19,5 @@ updated: 2026-12-10
 - C. **Chỉ CV**: toán chỉ nằm trong bài CV. Ít việc nhất, nhưng không luyện toán có hệ thống, vẫn hổng nền.
 
 **Recommendation**: A. Giữ được trục dự án; bài toán nào cũng có chỗ dùng trong CV; kho dày đúng chỗ cần trước.
+
+**Owner chọn**: A (2026-12-10): CV là đích.

@@ -2,12 +2,12 @@
 id: R-001
 kind: reference
 title: v3 technical sketch (skill graph, variants, memory, answer kinds)
-summary: How the v3 proposals (D-016 to D-019, F-010, F-011) could be built on today's judge and web; a starting point to revise once the owner picks, not a plan of record.
+summary: How the v3 proposals (D-016 to D-019, F-010, F-011) could be built on today's judge and web; the owner picked every recommended option (2026-12-10); a starting point, revised as v3 is built.
 level: tech
 links: [D-016, D-017, D-018, D-019, F-010, F-011]
 updated: 2026-12-10
 ---
-Written while proposing v3 (2026-12-10). Each part assumes the recommended option; drop or revise it when the owner picks otherwise.
+Written while proposing v3 (2026-12-10); the owner then picked the recommended option everywhere. A starting point: revise it as each phase of D-019 is built.
 
 ## Skill graph and roadmaps (D-016, F-010)
 
