@@ -5,6 +5,7 @@
 	import RunResult from '$lib/RunResult.svelte';
 	import SampleTests from '$lib/SampleTests.svelte';
 	import SubmitForm from '$lib/SubmitForm.svelte';
+	import AnswerView from '$lib/AnswerView.svelte';
 	import Verdict from '$lib/Verdict.svelte';
 	import type { PageProps } from './$types';
 
@@ -63,7 +64,7 @@
 <header class="panel bar">
 	<div class="line">
 		<span>Attempt {a.id} · <AttemptVerdict attempt={a} /></span>
-		<span class="muted">page {data.index + 1} of {data.pages.length}</span>
+		<span class="muted">page {data.index + 1} of {data.pages.length}{#if a.variant !== undefined}&nbsp;· variant {a.variant + 1} of {data.problem.variants}{/if}</span>
 		{#if !a.finished}
 			<form method="POST" action="?/finish">
 				<button class="secondary" onclick={confirmFinish} disabled={a.pending} title={a.pending ? 'Wait for the judge first' : ''}>Finish attempt</button>
@@ -120,6 +121,8 @@
 				</p>
 				{#if data.submitted.uploadName !== null}
 					<p>Predictions file <code>{data.submitted.uploadName}</code>.</p>
+				{:else if data.step.kind === 'answer'}
+					<AnswerView code={data.submitted.code} fields={data.step.fields} />
 				{:else}
 					<pre class="code">{data.submitted.code}</pre>
 				{/if}
@@ -129,7 +132,7 @@
 		{:else if data.starter !== null}
 			<SubmitForm
 				step={data.step}
-				draftKey="{data.problem.slug}@{data.step.index}"
+				draftKey="{data.problem.slug}@{data.step.index}{data.attempt.variant !== undefined ? `#${data.attempt.variant}` : ''}"
 				starter={data.starter}
 				failed={form}
 				action="?/submit"

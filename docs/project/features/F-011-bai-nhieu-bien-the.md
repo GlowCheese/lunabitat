@@ -4,7 +4,7 @@ kind: feature
 title: Một bài nhiều biến thể, mỗi lần giải lại là một bài khác
 summary: Bài có bộ sinh biến thể (đổi số liệu, dữ kiện, thứ tự hoặc tập yêu cầu, độ dẫn dắt); mỗi lượt làm nhận một biến thể chưa gặp, nên giải lại phải đi lại chuỗi suy luận chứ không chép đáp án cũ.
 level: owner
-status: accepted
+status: building
 version: v3
 area: problems
 links: [F-005, F-010, D-014, M-002]

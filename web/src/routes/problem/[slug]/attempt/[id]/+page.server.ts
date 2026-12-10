@@ -2,16 +2,18 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { readAnswer } from '$lib/server/answer';
 import { attemptPages, finishAttempt, getAttempt, landingPage, pageHtml, rubricHtml, submitToAttempt } from '$lib/server/attempts';
 import { requireUser } from '$lib/server/guard';
-import { getProblem, getSamples, starterCode } from '$lib/server/problems';
+import { getPage, getProblem, getSamples, needsPage, starterCode, withPage } from '$lib/server/problems';
 import { getSubmission, onlineWorkers } from '$lib/server/submissions';
 import type { Actions, PageServerLoad } from './$types';
 
 /** The attempt (D-014), the user's own, at a multi-step problem. */
 async function load_(slug: string, id: string, userId: number) {
-	const problem = await getProblem(slug);
-	if (!problem?.checkpoints?.length) error(404, 'Problem not found');
+	const listed = await getProblem(slug);
+	if (!listed?.checkpoints?.length) error(404, 'Problem not found');
 	const found = await getAttempt(Number(id), userId);
-	if (!found || found.attempt.slug !== problem.slug) error(404, 'Attempt not found');
+	if (!found || found.attempt.slug !== listed.slug) error(404, 'Attempt not found');
+	// The attempt's variant (F-011) filled into its pages, and the forms of answer checkpoints (D-018).
+	const problem = needsPage(listed) ? withPage(listed, await getPage(listed.slug, found.attempt.variant ?? null)) : listed;
 	return { problem, ...found, pages: attemptPages(problem, found.attempt) };
 }
 
@@ -40,7 +42,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		pages,
 		index,
 		html: pageHtml(problem, page),
-		step: c ? { index: k, title: c.title, kind: c.kind, entry: c.entry, libraries: c.libraries, time_budget: c.time_budget, needs: c.needs } : null,
+		step: c ? { index: k, title: c.title, kind: c.kind, entry: c.entry, libraries: c.libraries, time_budget: c.time_budget, needs: c.needs, fields: c.fields } : null,
 		starter: page.kind === 'submit' && !closed ? starterCode(problem, k) : null,
 		// A text checkpoint shows its rubric where the answer is written (D-012).
 		rubric: page.kind === 'submit' && c?.kind === 'text' ? rubricHtml(c.rubric) : null,
@@ -79,7 +81,8 @@ export const actions: Actions = {
 		if (form.get('checkpoint') === null || Number(form.get('checkpoint')) !== attempt.current) {
 			return fail(409, { message: `This attempt is on checkpoint ${attempt.current + 1} now.`, code: String(form.get('code') ?? '') });
 		}
-		const answer = await readAnswer(form, problem.checkpoints![attempt.current].kind);
+		const step = problem.checkpoints![attempt.current];
+		const answer = await readAnswer(form, step.kind, step.fields);
 		if ('message' in answer) return fail(400, answer);
 		const res = await submitToAttempt(user.id, attempt, problem, answer);
 		if ('refused' in res) return fail(409, { message: res.refused, code: answer.code });

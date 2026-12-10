@@ -2,6 +2,7 @@
 	import AttemptVerdict from '$lib/AttemptVerdict.svelte';
 	import Rating from '$lib/Rating.svelte';
 	import SampleTests from '$lib/SampleTests.svelte';
+	import { placeOf } from '$lib/subjects';
 	import Verdict from '$lib/Verdict.svelte';
 	import type { PageProps } from './$types';
 
@@ -20,7 +21,7 @@
 		<header>
 			<h1>{data.problem.title}</h1>
 			<p class="muted">
-				tier {data.problem.tier} · rating <Rating rating={data.problem.rating} /> · allowed libraries:
+				{placeOf(data.problem)} · rating <Rating rating={data.problem.rating} /> · allowed libraries:
 				{#each ['numpy', ...data.problem.libraries] as lib (lib)}
 					<code>{lib}</code>
 				{/each}
@@ -38,7 +39,7 @@
 					<li>
 						<strong>Checkpoint {st.index + 1}: {st.title}</strong>
 						<span class="muted">
-							{#if st.kind === 'predictions'}an .npy file of predictions{:else if st.signature}<code>{st.signature}</code>{:else}Python, implement <code>{st.entry}</code>{/if}
+							{#if st.kind === 'predictions'}an .npy file of predictions{:else if st.kind === 'text'}a written answer{:else if st.kind === 'answer'}numbers, vectors or matrices typed in{:else if st.signature}<code>{st.signature}</code>{:else}Python, implement <code>{st.entry}</code>{/if}
 							{#if st.time_budget}· {st.time_budget} s per test{/if}
 							{#if st.needs.length}· judged on a machine with {st.needs.join(', ')}{/if}
 						</span>

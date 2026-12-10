@@ -19,6 +19,7 @@ type AttemptRow = {
 	stopped_at: number | null;
 	passed_set: number[];
 	pending: boolean;
+	variant: number | null;
 };
 
 function toAttempt(r: AttemptRow): Attempt {
@@ -35,7 +36,8 @@ function toAttempt(r: AttemptRow): Attempt {
 		stopped_at: r.stopped_at ?? undefined,
 		passed,
 		current: Math.min(passed, r.checkpoints - 1),
-		pending: r.pending
+		pending: r.pending,
+		variant: r.variant ?? undefined
 	};
 }
 
@@ -43,7 +45,7 @@ function toAttempt(r: AttemptRow): Attempt {
 async function selectAttempts(where: (sql: ReturnType<typeof db>) => ReturnType<ReturnType<typeof db>>, limit = 500): Promise<Attempt[]> {
 	const sql = db();
 	const rows = await sql<AttemptRow[]>`
-		select a.id, a.slug, a.checkpoints, a.started_at, a.finished_at, a.verdict, a.stopped_at,
+		select a.id, a.slug, a.checkpoints, a.started_at, a.finished_at, a.verdict, a.stopped_at, a.variant,
 			coalesce((select array_agg(distinct s.checkpoint) from submissions s where s.attempt_id = a.id and s.verdict = 'AC'), '{}') as passed_set,
 			exists (select 1 from submissions s where s.attempt_id = a.id and s.verdict in ('QUEUED', 'RUNNING')) as pending
 		from attempts a where ${where(sql)} order by a.id desc limit ${limit}`;
@@ -88,12 +90,29 @@ export async function openAttempt(userId: number, slug: string): Promise<Attempt
 	return a && !a.finished ? a : null;
 }
 
+/**
+ * The variant a new attempt is done on (F-011): one the user has never had, picked at random, or
+ * else the one they had longest ago, so a repeat comes as late as it can. Null without variants.
+ */
+async function nextVariant(userId: number, problem: Problem): Promise<number | null> {
+	const n = problem.variants ?? 0;
+	if (!n) return null;
+	const rows = await db()<{ variant: number; last: Date }[]>`
+		select variant, max(started_at) as last from attempts
+		where user_id = ${userId} and slug = ${problem.slug} and variant is not null group by variant`;
+	const seen = new Map(rows.map((r) => [r.variant, r.last.getTime()]));
+	const fresh = Array.from({ length: n }, (_, i) => i).filter((i) => !seen.has(i));
+	if (fresh.length) return fresh[Math.floor(Math.random() * fresh.length)];
+	return [...seen.entries()].filter(([v]) => v < n).sort((a, b) => a[1] - b[1])[0]?.[0] ?? 0;
+}
+
 /** The user's open attempt at the problem, or a new one: at most one is open per problem. */
 export async function startAttempt(userId: number, problem: Problem): Promise<number> {
 	const open = await openAttempt(userId, problem.slug);
 	if (open) return open.id;
+	const variant = await nextVariant(userId, problem);
 	const [row] = await db()<{ id: number }[]>`
-		insert into attempts (user_id, slug, checkpoints) values (${userId}, ${problem.slug}, ${checkpointCount(problem)})
+		insert into attempts (user_id, slug, checkpoints, variant) values (${userId}, ${problem.slug}, ${checkpointCount(problem)}, ${variant})
 		on conflict (user_id, slug) where finished_at is null do nothing returning id`;
 	return row?.id ?? (await openAttempt(userId, problem.slug))!.id;
 }
@@ -125,7 +144,7 @@ export async function submitToAttempt(
 	if (a.pending) return { refused: 'Your last submission is still being judged.' };
 	const step = problem.checkpoints?.[a.current];
 	if (!step) return { refused: 'This checkpoint no longer exists.' };
-	const id = await createSubmission(userId, problem.slug, { ...answer, checkpoint: a.current, attemptId: a.id, needs: step.needs });
+	const id = await createSubmission(userId, problem.slug, { ...answer, checkpoint: a.current, attemptId: a.id, needs: step.needs, variant: a.variant });
 	return { id };
 }
 
