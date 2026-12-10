@@ -594,7 +594,7 @@ def _judge_text(problem: dict, file: Path) -> dict:
     score = {"correct": g["correct"], "total": g["total"], "need": need}
     res = {"verdict": "AC" if ok else "WA", "n_tests": 1,
            "tests": [{"test": 0, "verdict": "OK" if ok else "WA", "time": None, "score": score}],
-           "score": _total_score([score]), "feedback": {"criteria": g["criteria"]},
+           "score": _total_score([score]), "feedback": {"criteria": g["criteria"], "model": g["model"]},
            "ai": {k: g[k] for k in ("provider", "model", "usage", "cost_usd")}}
     if not ok:
         res.update(failed_test=0, detail=f"{g['correct']} of {g['total']} points; {need:.0%} of the points are needed")

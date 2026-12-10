@@ -84,6 +84,8 @@ export type Submission = {
 
 /** The AI grader's verdict on each rubric criterion; `quote_found` is false when the quote is not in the answer. */
 export type Feedback = {
+	/** The model that graded it, as the provider named it. */
+	model?: string;
 	criteria: { id: number; title: string; points: number; max: number; comment: string; quote: string; quote_found: boolean }[];
 };
 

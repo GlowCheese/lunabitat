@@ -47,6 +47,7 @@
 
 {#if s.feedback}
 	<!-- A written answer (D-012): the grader's points, comment and quote for each rubric criterion. -->
+	{#if s.feedback.model}<p class="muted">Graded by {s.feedback.model}.</p>{/if}
 	<ol class="feedback">
 		{#each s.feedback.criteria as c (c.id)}
 			<li>
