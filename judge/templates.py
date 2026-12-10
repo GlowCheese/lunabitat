@@ -1,0 +1,107 @@
+"""Variants (F-011): one problem, many versions, each attempt on one the learner has not seen.
+
+A problem with variants has problems/<slug>/variants.py:
+
+    COUNT = 30                      optional, how many variants (default DEFAULT_COUNT)
+    def make(rng) -> dict:          the parameters of one variant, from a numpy Generator seeded by
+                                    the problem and the variant's index; numbers, strings, lists
+
+Its checkpoints' briefs, after pages and field labels are Jinja2 templates over those parameters:
+`{{ a }}`, `$A = {{ A | tex }}$` (a list of rows as a matrix, a list as a column vector),
+`{{ x | num }}` (an integer stays an integer), `{% if p.mode == "inverse" %}…{% endif %}`.
+The overview (problem.md) is shared by every variant and has no template tags. Only answer
+checkpoints read the parameters (`answer(p)` in ref.py); in other kinds the brief stays the same.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import importlib.util
+import json
+import math
+from pathlib import Path
+
+DEFAULT_COUNT = 30
+TAGS = ("{{", "{%")
+
+
+def module(problem_dir: Path):
+    path = problem_dir / "variants.py"
+    if not path.is_file():
+        return None
+    spec = importlib.util.spec_from_file_location(f"variants_{problem_dir.name.replace('-', '_')}", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def count(problem_dir: Path) -> int:
+    """How many variants the problem has; 0 when it has none."""
+    mod = module(problem_dir)
+    return 0 if mod is None else int(getattr(mod, "COUNT", DEFAULT_COUNT))
+
+
+def params(problem_dir: Path, index: int) -> dict:
+    """The parameters of variant `index`, the same on every machine and every run."""
+    import numpy as np
+
+    mod = module(problem_dir)
+    if mod is None:
+        return {}
+    n = int(getattr(mod, "COUNT", DEFAULT_COUNT))
+    if not 0 <= index < n:
+        raise ValueError(f"{problem_dir.name} has variants 0..{n - 1}, not {index}")
+    seed = int.from_bytes(hashlib.sha256(problem_dir.name.encode()).digest()[:4], "big")
+    p = plain(mod.make(np.random.default_rng([seed, index])))
+    if not isinstance(p, dict):
+        raise ValueError(f"{problem_dir.name}: make() must return a dict")
+    json.dumps(p)  # numbers, strings, lists and dicts only
+    return p
+
+
+def plain(value):
+    """numpy values as plain Python ones, so parameters are JSON and render the same everywhere."""
+    if hasattr(value, "tolist"):
+        return value.tolist()
+    if isinstance(value, dict):
+        return {str(k): plain(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [plain(v) for v in value]
+    return value
+
+
+def num(x) -> str:
+    """A number as a statement shows it: integers without a decimal point, others to 4 significant digits."""
+    x = float(x)
+    if math.isclose(x, round(x), abs_tol=1e-9):
+        return str(int(round(x)))
+    return f"{x:.4g}"
+
+
+def tex(value) -> str:
+    """A number, a vector (as a column) or a matrix (a list of rows) in LaTeX."""
+    if isinstance(value, (list, tuple)):
+        rows = [list(r) for r in value] if value and isinstance(value[0], (list, tuple)) else [[v] for v in value]
+        body = r" \\ ".join(" & ".join(num(c) for c in r) for r in rows)
+        return r"\begin{bmatrix} " + body + r" \end{bmatrix}"
+    return num(value)
+
+
+_ENV = None
+
+
+def render(text: str | None, p: dict) -> str | None:
+    """A template filled with a variant's parameters; an unknown name is an error, never blank."""
+    global _ENV
+    if text is None:
+        return None
+    if _ENV is None:
+        import jinja2
+
+        _ENV = jinja2.Environment(undefined=jinja2.StrictUndefined, autoescape=False, keep_trailing_newline=True)
+        _ENV.filters.update(tex=tex, num=num)
+    return _ENV.from_string(text).render(p=p, **p)
+
+
+def has_tags(text: str | None) -> bool:
+    return bool(text) and any(t in text for t in TAGS)

@@ -1,9 +1,14 @@
 """Lunabitat judge.
 
     python3 judge/judge.py list                       every problem as JSON (frontmatter + statement)
-    python3 judge/judge.py run <slug> <solution.py|predictions.npy|answer.md> [--checkpoint N] [--artifacts DIR]
+    python3 judge/judge.py run <slug> <solution.py|predictions.npy|answer.md|answer.json> [--checkpoint N]
+                         [--variant V] [--artifacts DIR]
                                                       judge a solution, print the result as JSON;
                                                       with DIR, draw the sample tests there (F-008)
+    python3 judge/judge.py page <slug> [--variant V]  the pages of one variant filled in, and the fields
+                                                      of its answer checkpoints (F-011, D-018)
+    python3 judge/judge.py answer-ref <slug> [--checkpoint N] [--variant V]   ref.py's values as the
+                                                      answer form sends them (end-to-end tests)
     python3 judge/judge.py samples <slug> [--checkpoint N]   draw the sample tests, print their manifest (F-007)
     python3 judge/judge.py verify [slug ...]          reference solutions must AC, wrong/ ones must not;
                                                       problems needing what LUNABITAT_WORKER_CAPS lacks are skipped
@@ -57,8 +62,17 @@ brief page. `--checkpoint N` (from 0) picks one; a one-step problem is checkpoin
                         the folder (D-012, judge/grader.py); no code runs, so the checkpoint needs
                         `ai` (a machine with the API keys). ref.md must AC and wrong/wa_*.md must WA,
                         every time over VERIFY_TEXT_RUNS gradings, with a small spread of points
+    kind: answer        the learner types numbers, vectors and matrices into a form (D-018,
+                        judge/answers.py); ref.py and wrong/wa_*.py define answer(p) -> dict of
+                        values, compared within `tolerance` (default 1e-4), optionally up to sign,
+                        scale, order or span. No code runs, so it has no samples and no environment
     time_budget: S      a fixed time limit of S seconds per test instead of the reference factor
                         (training within a compute budget)
+
+Variants (F-011, judge/templates.py): problems/<slug>/variants.py with make(rng) -> dict gives each
+attempt one of COUNT versions (default 30). The briefs, after pages and field labels of answer
+checkpoints are Jinja2 templates over those parameters, and ref.py's answer(p) receives them.
+Verify checks every variant: ref.py must AC on each, every wrong answer must WA on each.
 
 The time limit of each test is max(tl_min, tl_factor * reference time on the same machine),
 the reference time being the fastest of REF_TIMING_RUNS runs, so limits stay fair on a slow machine (Raspberry Pi) without calibration.
@@ -78,9 +92,11 @@ import tempfile
 import time
 from pathlib import Path
 
+import answers
 import catalog
 import envs
 import grader
+import templates
 import visual
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -89,7 +105,7 @@ CACHE = Path(os.environ.get("LUNABITAT_CACHE", ROOT / ".cache" / "judge"))
 RUNNER = Path(__file__).resolve().parent / "runner.py"
 SYLLABUS = PROBLEMS / "syllabus"
 
-KINDS = ("code", "predictions", "text")  # how a checkpoint is submitted (D-011); more come with problems that need them
+KINDS = ("code", "predictions", "text", "answer")  # how a checkpoint is submitted (D-011); more come with problems that need them
 VERIFY_TEXT_RUNS = 3  # gradings of each sample answer in verify (D-012)
 TEXT_SPREAD = 0.2  # largest spread of points between gradings of one answer, as a fraction of the total
 DEFAULTS = {"tl_factor": 5.0, "tl_min": 0.5, "mem_mb": 1024, "tolerance": 1e-6, "entry": "solve", "samples": 2, "needs": []}
@@ -138,6 +154,7 @@ def load_problem(slug: str, with_env: bool = False, checkpoint: int = 0) -> dict
     the problem's, and its folder holds gen.py, ref.py, check.py, visual.py and wrong/."""
     folder = PROBLEMS / slug
     meta, statement = parse_frontmatter((folder / "problem.md").read_text(encoding="utf8"))
+    explicit = set(meta)
     meta = {**DEFAULTS, **meta, "slug": slug, "key": slug, "checkpoint": checkpoint, "kind": meta.get("kind", "code")}
     meta["statement"] = statement
     meta["dir"] = folder
@@ -147,6 +164,7 @@ def load_problem(slug: str, with_env: bool = False, checkpoint: int = 0) -> dict
             raise ValueError(f"{slug} has checkpoints 0..{len(dirs) - 1}, not {checkpoint}")
         cmeta, cstatement = parse_frontmatter((dirs[checkpoint] / "checkpoint.md").read_text(encoding="utf8"))
         meta.update(cmeta)
+        explicit |= set(cmeta)
         meta.update(dir=dirs[checkpoint], key=f"{slug}@{checkpoint}", checkpoint_statement=cstatement)
         meta.setdefault("kind", "code")
     elif checkpoint != 0:
@@ -159,7 +177,10 @@ def load_problem(slug: str, with_env: bool = False, checkpoint: int = 0) -> dict
         meta["needs"] = sorted({*meta["needs"], "ai"})
     elif "ai" in meta["needs"]:  # the worker hands the AI keys to `ai` jobs: no submitted code may run in one
         raise ValueError(f"{meta['key']}: only a text checkpoint may need `ai`")
-    if with_env and meta["kind"] != "text":
+    if meta["kind"] == "answer" and "tolerance" not in explicit:
+        meta["tolerance"] = answers.DEFAULT_TOLERANCE
+    meta["variants"] = templates.count(folder)
+    if with_env and meta["kind"] not in ("text", "answer"):
         meta["python"] = envs.python_for(meta)
     return meta
 
@@ -519,10 +540,12 @@ def time_limits(problem: dict, ref_times: list[float]) -> list[float]:
 MAX_PREDICTIONS_MB = 64
 
 
-def judge(slug: str, solution: Path, artifacts: Path | None = None, checkpoint: int = 0) -> dict:
+def judge(slug: str, solution: Path, artifacts: Path | None = None, checkpoint: int = 0, variant: int | None = None) -> dict:
     problem = load_problem(slug, with_env=True, checkpoint=checkpoint)
     if problem["kind"] == "text":
         return _judge_text(problem, solution)
+    if problem["kind"] == "answer":
+        return _judge_answer(problem, solution, variant)
     folder, n, ref_times = prepare(problem)
     if problem["kind"] == "predictions" and solution.suffix != ".py":
         return _judge_predictions(problem, folder, solution)
@@ -602,6 +625,64 @@ def _judge_text(problem: dict, file: Path) -> dict:
     return res
 
 
+def variant_params(problem: dict, variant: int | None) -> dict:
+    """The parameters of the variant a submission answers; {} for a problem without variants."""
+    if not problem["variants"]:
+        return {}
+    if variant is None:
+        raise ValueError(f"{problem['slug']} has variants: say which one with --variant")
+    return templates.params(PROBLEMS / problem["slug"], variant)
+
+
+def answer_page(problem: dict, p: dict) -> tuple[dict, list[dict]]:
+    """ref.py's values for the variant and the fields the form shows for them."""
+    ref = _import(problem["dir"] / "ref.py", f"ref_{problem['key']}").answer(p)
+    return ref, answers.field_specs(problem, ref, render=lambda s: templates.render(s, p))
+
+
+def _judge_answer(problem: dict, file: Path, variant: int | None) -> dict:
+    """An answer checkpoint (D-018): each typed field against ref.py's value for the variant.
+    Nothing the learner sent is run; entries are read by answers.evaluate."""
+    p = variant_params(problem, variant)
+    expected, specs = answer_page(problem, p)
+    if file.stat().st_size > 256 * 1024:
+        return {"verdict": "WA", "detail": "the answer is too large", "tests": [], "n_tests": 1}
+    try:
+        got = answers.read_submission(file.read_text(encoding="utf8", errors="replace"), specs)
+    except answers.AnswerError as e:
+        return {"verdict": "WA", "detail": f"the answer cannot be read: {e}", "tests": [], "n_tests": 1}
+    rows = []
+    for f in specs:
+        ok, hint = answers.compare(expected[f["name"]], got[f["name"]], f)
+        rows.append({"name": f["name"], "ok": ok, "message": hint})
+    correct = sum(r["ok"] for r in rows)
+    score = {"correct": correct, "total": len(rows), "need": 1.0}
+    ok = correct == len(rows)
+    res = {"verdict": "AC" if ok else "WA", "n_tests": 1,
+           "tests": [{"test": 0, "verdict": "OK" if ok else "WA", "time": None, "score": score}],
+           "score": _total_score([score]), "feedback": {"fields": rows}}
+    if not ok:
+        res.update(failed_test=0, detail=f"{correct} of {len(rows)} answers right")
+    return res
+
+
+def page(slug: str, variant: int | None = None) -> dict:
+    """What the web shows of one variant: every checkpoint's brief and after pages filled in, and
+    the fields of its answer checkpoints. Without variants, the problem as written."""
+    base = load_problem(slug)
+    p = variant_params(base, variant)
+    out = []
+    dirs = checkpoint_dirs(slug)
+    for k in range(max(1, len(dirs))):
+        c = load_problem(slug, checkpoint=k)
+        entry = {"index": k, "statement": templates.render(c.get("checkpoint_statement", c["statement"]), p),
+                 "after": templates.render(_read_if(dirs[k] / "after.md"), p) if dirs else None}
+        if c["kind"] == "answer":
+            entry["fields"] = answer_page(c, p)[1]
+        out.append(entry)
+    return {"variant": variant if base["variants"] else None, "checkpoints": out}
+
+
 def _draw_samples(problem: dict, folder: Path, n: int, dest: Path, prefix: str, out_dir: Path | None) -> list[dict]:
     """Draw the sample tests (only those; F-008 B), with the solution's output when there is one."""
     import numpy as np
@@ -626,7 +707,7 @@ def samples(slug: str, checkpoint: int = 0) -> dict:
     A predictions checkpoint has no samples but `inputs.npz`: the test set without its answers.
     On a machine that lacks what the checkpoint needs, the samples come without the reference's output."""
     problem = load_problem(slug, checkpoint=checkpoint)
-    if problem["kind"] == "text":  # nothing to draw: the brief and the rubric are the whole checkpoint
+    if problem["kind"] in ("text", "answer"):  # nothing to draw: the brief (and rubric or form) is the whole checkpoint
         return {"dir": "", "samples": [], "reference": None}
     if runnable_here(problem):
         problem["python"] = envs.python_for(problem)
@@ -690,6 +771,8 @@ def verify(slugs: list[str]) -> bool:
             errors += catalog.unsafe_frontmatter(f, str(f.relative_to(PROBLEMS)))
             meta, statement = parse_frontmatter(f.read_text(encoding="utf8"))
             errors += catalog.wrapped_signature(statement, meta.get("entry", DEFAULTS["entry"]), str(f.relative_to(PROBLEMS)))
+    for slug in slugs:
+        errors += _template_errors(slug)
     for e in errors:
         print(f"catalog: {e}")
     ok = not errors
@@ -697,6 +780,26 @@ def verify(slugs: list[str]) -> bool:
         for k in range(max(1, len(checkpoint_dirs(slug)))):
             ok &= _verify_one(slug, k)
     return ok
+
+
+def _template_errors(slug: str) -> list[str]:
+    """Variants (F-011) only in problems with checkpoints, which an attempt walks with one variant;
+    template tags only where the variant's parameters reach: the pages and labels of answer checkpoints."""
+    errors = []
+    folder = PROBLEMS / slug
+    dirs = checkpoint_dirs(slug)
+    has = templates.count(folder) > 0
+    if has and not dirs:
+        errors.append(f"{slug}: variants.py needs the checkpoint layout (an attempt holds the variant); one checkpoint is enough")
+    if templates.has_tags(parse_frontmatter((folder / "problem.md").read_text(encoding="utf8"))[1]):
+        errors.append(f"{slug}: problem.md is the overview every variant shares, so it has no template tags")
+    for k, d in enumerate(dirs):
+        c = load_problem(slug, checkpoint=k)
+        tagged = templates.has_tags(c.get("checkpoint_statement")) or templates.has_tags(_read_if(d / "after.md"))
+        if tagged and not (has and c["kind"] == "answer"):
+            why = "the problem has no variants.py" if not has else f"a {c['kind']} checkpoint does not read the variant"
+            errors.append(f"{c['key']}: template tags in its pages, but {why}")
+    return errors
 
 
 def _verify_one(slug: str, k: int) -> bool:
@@ -707,6 +810,8 @@ def _verify_one(slug: str, k: int) -> bool:
         return True
     if problem["kind"] == "text":
         return _verify_text(slug, k, problem)
+    if problem["kind"] == "answer":
+        return _verify_answer(slug, k, problem)
     ok = True
     try:
         res = judge(slug, problem["dir"] / "ref.py", checkpoint=k)
@@ -762,6 +867,55 @@ def _verify_text(slug: str, k: int, problem: dict) -> bool:
     return ok
 
 
+def _verify_answer(slug: str, k: int, problem: dict) -> bool:
+    """An answer checkpoint: on every variant, the pages render, ref.py's values AC when typed into
+    the form, and every wrong/wa_*.py gets WA. A wrong answer that passes even one variant fails
+    verification: the generator must leave out the variants where the mistake goes unseen."""
+    name = problem["key"]
+    indices = list(range(problem["variants"])) or [None]
+    wrong_dir = problem["dir"] / "wrong"
+    wrongs = sorted(wrong_dir.glob("*.py")) if wrong_dir.is_dir() else []
+    if not wrongs:
+        print(f"{name}: ERROR an answer checkpoint needs at least one wrong/wa_*.py")
+        return False
+    passed = {w.name: [] for w in wrongs}
+    with tempfile.TemporaryDirectory(prefix="luna-") as work:
+        sub = Path(work) / "answer.json"
+        for v in indices:
+            try:
+                p = variant_params(problem, v)
+                page(slug, v)  # every page and label renders
+                expected, specs = answer_page(problem, p)
+                sub.write_text(json.dumps({"fields": answers.form_values(expected, specs)}))
+                r = _judge_answer(problem, sub, v)
+                if r["verdict"] != "AC":
+                    print(f"{name}: ERROR ref.py gets {r['verdict']} on variant {v}: {r.get('detail')}")
+                    return False
+                for w in wrongs:
+                    if not w.name.startswith("wa_"):
+                        print(f"{name}: ERROR {w.name}: a wrong answer is named wa_*.py")
+                        return False
+                    got = _import(w, f"wrong_{problem['key']}_{w.stem}").answer(p)
+                    try:
+                        sub.write_text(json.dumps({"fields": answers.form_values(got, specs)}))
+                        verdict = _judge_answer(problem, sub, v)["verdict"]
+                    except (KeyError, ValueError, TypeError):
+                        verdict = "WA"  # a value the form could not even hold
+                    if verdict == "AC":
+                        passed[w.name].append(v)
+            except Exception as e:  # noqa: BLE001
+                print(f"{name}: ERROR on variant {v}: {type(e).__name__}: {e}")
+                return False
+    n = len(indices)
+    parts = [f"ref AC on {n} variant{'s' if n > 1 else ''}" if indices != [None] else "ref AC"]
+    ok = True
+    for w, vs in passed.items():
+        parts.append(f"{w} WA" + (f" (expected WA; AC on variants {vs[:8]})" if vs else ""))
+        ok &= not vs
+    print(f"{name}: " + ", ".join(parts))
+    return ok
+
+
 def _score_text(res: dict) -> str:
     return f" {res['score']['score']:.0%}/{res['score']['need']:.0%}" if "score" in res else ""
 
@@ -773,8 +927,8 @@ def build_envs(prune: bool) -> int:
     for slug in [p["slug"] for p in list_problems()]:
         for k in range(max(1, len(checkpoint_dirs(slug)))):
             p = load_problem(slug, checkpoint=k)
-            if not runnable_here(p) or p["kind"] == "text":
-                print(f"{p['key']}: skipped ({'no environment: a text checkpoint runs no code' if p['kind'] == 'text' else 'needs ' + ', '.join(p['needs'])})")
+            if not runnable_here(p) or p["kind"] in ("text", "answer"):
+                print(f"{p['key']}: skipped ({'no environment: ' + p['kind'] + ' checkpoints run no submitted code' if p['kind'] in ('text', 'answer') else 'needs ' + ', '.join(p['needs'])})")
                 continue
             try:
                 python = envs.python_for(p)
@@ -796,7 +950,7 @@ def main(argv: list[str]) -> int:
         except ImportError:
             print(f"numpy is not installed for {sys.executable}. Run `uv sync` at the repository root.", file=sys.stderr)
             return 3
-    if not argv or argv[0] not in ("list", "run", "verify", "envs", "samples", "catalog", "coverage"):
+    if not argv or argv[0] not in ("list", "run", "verify", "envs", "samples", "catalog", "coverage", "page", "answer-ref"):
         print(__doc__)
         return 2
     if argv[0] == "list":
@@ -811,13 +965,22 @@ def main(argv: list[str]) -> int:
     if argv[0] == "envs":
         return build_envs("--prune" in argv)
     checkpoint = int(argv[argv.index("--checkpoint") + 1]) if "--checkpoint" in argv else 0
+    variant = int(argv[argv.index("--variant") + 1]) if "--variant" in argv else None
+    if argv[0] == "page":
+        print(json.dumps(page(argv[1], variant), ensure_ascii=False))
+        return 0
+    if argv[0] == "answer-ref":  # for end-to-end tests: ref.py's values as the form would send them
+        problem = load_problem(argv[1], checkpoint=checkpoint)
+        expected, specs = answer_page(problem, variant_params(problem, variant))
+        print(json.dumps({"fields": answers.form_values(expected, specs)}))
+        return 0
     if argv[0] == "samples":
         print(json.dumps(samples(argv[1], checkpoint)))
         return 0
     if argv[0] == "run":
         artifacts = Path(argv[argv.index("--artifacts") + 1]).resolve() if "--artifacts" in argv else None
         try:
-            print(json.dumps(judge(argv[1], Path(argv[2]).resolve(), artifacts, checkpoint)))
+            print(json.dumps(judge(argv[1], Path(argv[2]).resolve(), artifacts, checkpoint, variant)))
         except (envs.EnvError, ValueError) as e:
             print(json.dumps({"verdict": "JUDGE_ERROR", "detail": str(e)}))
         return 0

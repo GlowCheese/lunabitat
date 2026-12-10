@@ -522,6 +522,9 @@ dependencies = [
 grader = [
     { name = "anthropic" },
 ]
+judge = [
+    { name = "jinja2" },
+]
 opencv = [
     { name = "opencv-python-headless" },
 ]
@@ -535,6 +538,7 @@ requires-dist = [{ name = "numpy", specifier = ">=1.26" }]
 
 [package.metadata.requires-dev]
 grader = [{ name = "anthropic", specifier = ">=2.18.0" }]
+judge = [{ name = "jinja2", specifier = ">=3.1" }]
 opencv = [{ name = "opencv-python-headless", specifier = ">=4.10" }]
 torch = [{ name = "torch", specifier = ">=2.9", index = "https://download.pytorch.org/whl/cu132" }]
 
