@@ -114,7 +114,7 @@ export function startWorker(/** @type {WorkerOptions} */ opts) {
 				for update skip locked
 				limit 1
 			)
-			returning id, slug, code, checkpoint, upload, needs, grader`;
+			returning id, slug, code, checkpoint, upload, needs, grader, variant`;
 		if (!job) return null;
 		return {
 			id: Number(job.id),
@@ -125,6 +125,8 @@ export function startWorker(/** @type {WorkerOptions} */ opts) {
 			needs: job.needs ?? [],
 			/** @type {string | null} the model a written answer is graded by (D-012) */
 			grader: job.grader ?? null,
+			/** @type {number | null} the variant of the problem it answers (F-011) */
+			variant: job.variant ?? null,
 			/** @type {Buffer | null} a predictions file (D-011) instead of code */
 			upload: job.upload ?? null,
 			attempt
@@ -165,7 +167,7 @@ export function startWorker(/** @type {WorkerOptions} */ opts) {
 		};
 	}
 
-	async function judgeOne(/** @type {{ id: number, slug: string, code: string, checkpoint: number, needs: string[], grader: string | null, upload: Buffer | null, attempt: string }} */ job) {
+	async function judgeOne(/** @type {{ id: number, slug: string, code: string, checkpoint: number, needs: string[], grader: string | null, variant: number | null, upload: Buffer | null, attempt: string }} */ job) {
 		current = { id: job.id, attempt: job.attempt, child: null, lost: false };
 		const beat = setInterval(() => heartbeat().catch((e) => log(`heartbeat failed: ${e}`)), HEARTBEAT_MS);
 		const dir = await mkdtemp(path.join(os.tmpdir(), 'luna-sub-'));
@@ -176,7 +178,7 @@ export function startWorker(/** @type {WorkerOptions} */ opts) {
 			const file = path.join(dir, job.upload ? 'predictions.npy' : ai ? 'answer.md' : 'solution.py');
 			const pictures = path.join(dir, 'pictures');
 			await writeFile(file, job.upload ?? job.code);
-			const result = (ai && (await aiRefusal())) || (await runJudge(file, job.slug, job.checkpoint, pictures, ai, job.grader));
+			const result = (ai && (await aiRefusal())) || (await runJudge(file, job.slug, job.checkpoint, pictures, ai, job.grader, job.variant));
 			if (stopping || current.lost) return;
 			/** @type {{ name: string, data: Buffer }[]} */
 			const files = [];
@@ -222,7 +224,7 @@ export function startWorker(/** @type {WorkerOptions} */ opts) {
 	}
 
 	/** @returns {Promise<Record<string, any>>} */
-	function runJudge(/** @type {string} */ file, /** @type {string} */ slug, /** @type {number} */ checkpoint, /** @type {string} */ pictures, ai = false, /** @type {string | null} */ grader = null) {
+	function runJudge(/** @type {string} */ file, /** @type {string} */ slug, /** @type {number} */ checkpoint, /** @type {string} */ pictures, ai = false, /** @type {string | null} */ grader = null, /** @type {number | null} */ variant = null) {
 		return new Promise((resolve) => {
 			const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !SECRET.test(k)));
 			// An `ai` job grades text and runs no submitted code (judge.py refuses `ai` on any other kind).
@@ -230,6 +232,7 @@ export function startWorker(/** @type {WorkerOptions} */ opts) {
 			if (ai && grader) env.AI_GRADER = grader; // the model the learner picked
 			// detached: its own process group, so killing the group also kills the solution it runs.
 			const args = [judge, 'run', slug, file, '--checkpoint', String(checkpoint), '--artifacts', pictures];
+			if (variant !== null) args.push('--variant', String(variant));
 			const child = spawn(python, args, { cwd: root, detached: true, env });
 			if (current) current.child = child;
 			/** @type {Buffer[]} */ const out = [];

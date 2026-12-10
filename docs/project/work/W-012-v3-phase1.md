@@ -20,6 +20,8 @@ updated: 2026-12-10
 
 **Done**: step 1, approved by the owner (2026-12-10). Step 2: `problems/syllabus/cv.md` and `linalg.md`. `judge/catalog.py` parses prerequisites, blocks and gates, and verify checks ids, cycles, gates, and `subject:` against `tier:`. The web shows the subject where a CV problem shows its tier.
 
-**Next**: step 3 (answer kinds) and step 4 (variants). In parallel, the ideas agent for blocks 1–3.
+Steps 3 and 4: the judge (`judge/answers.py`, `judge/templates.py`, the `page` and `answer-ref` commands) and the web (migration 008 `variant` on attempts and submissions, the answer form with a browser draft, per-field results). Tested on a fixture with 5 variants: verify, the dev web walk (`e2e-attempt-refs.mjs` types ref's values), and the browser. The ideas agent proposed 11 practice problems and 3 gates for blocks 1–3.
+
+**Next**: show the ideas to the owner, who picks; compose (Fable) and review (Opus) the picks.
 
 **Traps**: skill ids are global, so moving a skill to another file breaks no problem. A gate is an ordinary multi-step problem until the roadmap page exists (phase 2).

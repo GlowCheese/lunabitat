@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
+	import AnswerView from '$lib/AnswerView.svelte';
 	import RunResult from '$lib/RunResult.svelte';
 	import type { PageProps } from './$types';
 
@@ -35,6 +36,9 @@
 {#if data.uploadName !== null}
 	<h2>Answer</h2>
 	<p>Predictions file <code>{data.uploadName}</code>.</p>
+{:else if s.feedback?.fields || data.code.startsWith('{"fields"')}
+	<h2>Answer</h2>
+	<AnswerView code={data.code} />
 {:else}
 	<h2>Source</h2>
 	<pre>{data.code}</pre>

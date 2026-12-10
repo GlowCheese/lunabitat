@@ -39,7 +39,7 @@
 					<li>
 						<strong>Checkpoint {st.index + 1}: {st.title}</strong>
 						<span class="muted">
-							{#if st.kind === 'predictions'}an .npy file of predictions{:else if st.signature}<code>{st.signature}</code>{:else}Python, implement <code>{st.entry}</code>{/if}
+							{#if st.kind === 'predictions'}an .npy file of predictions{:else if st.kind === 'text'}a written answer{:else if st.kind === 'answer'}numbers, vectors or matrices typed in{:else if st.signature}<code>{st.signature}</code>{:else}Python, implement <code>{st.entry}</code>{/if}
 							{#if st.time_budget}· {st.time_budget} s per test{/if}
 							{#if st.needs.length}· judged on a machine with {st.needs.join(', ')}{/if}
 						</span>

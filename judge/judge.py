@@ -661,8 +661,8 @@ def _judge_answer(problem: dict, file: Path, variant: int | None) -> dict:
     res = {"verdict": "AC" if ok else "WA", "n_tests": 1,
            "tests": [{"test": 0, "verdict": "OK" if ok else "WA", "time": None, "score": score}],
            "score": _total_score([score]), "feedback": {"fields": rows}}
-    if not ok:
-        res.update(failed_test=0, detail=f"{correct} of {len(rows)} answers right")
+    if not ok:  # no failed_test: a form is one answer, not a test of many
+        res["detail"] = f"{correct} of {len(rows)} answers right"
     return res
 
 
@@ -791,6 +791,8 @@ def _template_errors(slug: str) -> list[str]:
     has = templates.count(folder) > 0
     if has and not dirs:
         errors.append(f"{slug}: variants.py needs the checkpoint layout (an attempt holds the variant); one checkpoint is enough")
+    if not dirs and load_problem(slug)["kind"] == "answer":
+        errors.append(f"{slug}: an answer problem uses the checkpoint layout (the web shows forms on attempt pages); one checkpoint is enough")
     if templates.has_tags(parse_frontmatter((folder / "problem.md").read_text(encoding="utf8"))[1]):
         errors.append(f"{slug}: problem.md is the overview every variant shares, so it has no template tags")
     for k, d in enumerate(dirs):

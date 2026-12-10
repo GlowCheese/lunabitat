@@ -2,12 +2,15 @@
 // account: for each problem, start an attempt, submit every checkpoint's reference in order and
 // wait for Accepted, check that the attempt ends Accepted, then read every page of it and every
 // checkpoint's sample (formulas render, no KaTeX error, nothing locked once finished). GPU
-// checkpoints need the dev web to judge with LUNABITAT_WORKER_CAPS=gpu (`web-dev` does).
+// checkpoints need the dev web to judge with LUNABITAT_WORKER_CAPS=gpu (`web-dev` does). An answer
+// checkpoint (D-018) gets the reference's values for the attempt's variant (`judge.py answer-ref`),
+// typed into the form's boxes.
 // It writes attempts and submissions into lunabitat_dev only.
 //
 // Usage, from the repository root, with the dev server up (`pnpm dev`, or `web-dev` in .claude/launch.json):
 //   node --env-file=web/.env web/scripts/e2e-attempt-refs.mjs http://localhost:5173 . <slug> [<slug> ...]
 // web/.env holds DEV_TEST_USER and DEV_TEST_PASSWORD; the password is read here and never printed.
+import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
 
@@ -49,11 +52,23 @@ const strayDollars = (html) =>
 		.replace(/<textarea[\s\S]*?<\/textarea>/g, '')
 		.match(/(?<!\\)\$/g) ?? []).length;
 
-async function submit(attemptUrl, code, checkpoint) {
+async function submit(attemptUrl, code, checkpoint, fields = null) {
 	const f = new FormData();
-	f.set('code', code);
+	if (fields) {
+		// The answer form's boxes: f:name, f:name:i, f:name:i:j (web/src/lib/server/answer.ts).
+		for (const [name, v] of Object.entries(fields)) {
+			if (!Array.isArray(v)) f.set(`f:${name}`, v);
+			else v.forEach((row, i) => (Array.isArray(row) ? row.forEach((c, j) => f.set(`f:${name}:${i}:${j}`, c)) : f.set(`f:${name}:${i}`, row)));
+		}
+	} else f.set('code', code);
 	f.set('checkpoint', String(checkpoint));
 	return req('POST', `${attemptUrl}?/submit`, f);
+}
+
+/** ref.py's values for an answer checkpoint and variant, as the form sends them. */
+function answerRef(slug, k, variant) {
+	const args = ['run', path.join(repo, 'judge', 'judge.py'), 'answer-ref', slug, '--checkpoint', String(k), ...(variant === null ? [] : ['--variant', String(variant)])];
+	return JSON.parse(execFileSync('uv', args, { cwd: repo, encoding: 'utf8' })).fields;
 }
 
 async function waitResult(url, timeoutS) {
@@ -85,12 +100,16 @@ for (const slug of slugs) {
 	r = await req('POST', `/problem/${slug}/attempt?/start`, {});
 	if (!check(r.status === 303 && /attempt\/\d+$/.test(r.location ?? ''), `${slug}: start an attempt → ${r.location}`)) continue;
 	const A = r.location;
+	const head = text((await req('GET', A)).text);
+	const variant = /variant (\d+) of \d+/.exec(head) ? Number(/variant (\d+) of \d+/.exec(head)[1]) - 1 : null;
+	if (variant !== null) console.log(`     ${slug}: variant ${variant + 1}`);
 
 	for (const [k, step] of steps.entries()) {
+		const isAnswer = /^kind:\s*answer\s*$/m.test(readFileSync(path.join(dir, step, 'checkpoint.md'), 'utf8'));
 		const refFile = existsSync(path.join(dir, step, 'ref.py')) ? 'ref.py' : 'ref.md'; // ref.md: a text checkpoint (D-012)
 		const code = readFileSync(path.join(dir, step, refFile), 'utf8');
 		const t0 = Date.now();
-		r = await submit(A, code, k);
+		r = await submit(A, code, k, isAnswer ? answerRef(slug, k, variant) : null);
 		if (!check(r.status === 303, `${slug}: submit the reference to checkpoint ${k + 1} (${r.status})`)) break;
 		const t = await waitResult(`${A}${r.location}`, 3600);
 		const verdict = /Accepted( · \d+%)?/.exec(t)?.[0] ?? t.slice(t.indexOf('Submission #'), t.indexOf('Submission #') + 120);

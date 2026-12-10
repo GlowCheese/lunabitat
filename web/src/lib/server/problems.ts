@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import type { Checkpoint, Problem, ProblemSummary, Samples } from '$lib/types';
+import type { AnswerField, Checkpoint, Problem, ProblemSummary, Samples } from '$lib/types';
+import { renderMarkdown } from './markdown';
 import { JUDGE, PYTHON, ROOT } from './paths';
 
 const run = promisify(execFile);
@@ -52,6 +53,43 @@ export function getSamples(slug: string, checkpoint = 0): Promise<Samples & { di
 	value.catch(() => samplesCache.delete(key)); // try again next time
 	samplesCache.set(key, { at: Date.now(), value });
 	return value;
+}
+
+/** One variant's pages (F-011) and the forms of its answer checkpoints (D-018), from `judge.py page`. */
+export type PageView = { variant: number | null; checkpoints: { index: number; statement: string; after: string | null; fields?: AnswerField[] }[] };
+const pageCache = new Map<string, { at: number; value: Promise<PageView> }>();
+
+export function getPage(slug: string, variant: number | null): Promise<PageView> {
+	const key = `${slug}#${variant ?? '-'}`;
+	const hit = pageCache.get(key);
+	if (hit && Date.now() - hit.at < SAMPLES_TTL_MS) return hit.value;
+	const args = [JUDGE, 'page', slug, ...(variant === null ? [] : ['--variant', String(variant)])];
+	const value = run(PYTHON, args, { cwd: ROOT, maxBuffer: 16 * 1024 * 1024 }).then(({ stdout }) => JSON.parse(stdout) as PageView);
+	value.catch(() => pageCache.delete(key));
+	pageCache.set(key, { at: Date.now(), value });
+	return value;
+}
+
+/** Whether the attempt pages need `judge.py page`: variants to fill in, or answer forms to show. */
+export function needsPage(p: Problem): boolean {
+	return !!p.variants || !!p.checkpoints?.some((c) => c.kind === 'answer');
+}
+
+/** A field's label as inline HTML: markdown with LaTeX, without the paragraph around it. */
+function labelHtml(label: string): string {
+	return renderMarkdown(label).trim().replace(/^<p>([\s\S]*)<\/p>$/, '$1');
+}
+
+/** The problem as one variant shows it: its pages filled in, its answer forms attached. */
+export function withPage(p: Problem, view: PageView): Problem {
+	return {
+		...p,
+		checkpoints: p.checkpoints?.map((c, k) => {
+			const v = view.checkpoints[k];
+			if (!v) return c;
+			return { ...c, statement: v.statement, after: v.after, fields: v.fields?.map((f) => ({ ...f, labelHtml: labelHtml(f.label) })) };
+		})
+	};
 }
 
 export function summary({ statement: _, checkpoints, ...rest }: Problem): ProblemSummary {
@@ -117,7 +155,7 @@ export function similarTo(p: Problem, all: Problem[], n = 5): ProblemSummary[] {
 /** A ready-to-edit solution file built from the signature in the statement. */
 export function starterCode(p: Problem, checkpoint = 0): string {
 	const c = checkpointOf(p, checkpoint) ?? checkpointOf(p, 0)!;
-	if (c.kind === 'text') return ''; // a written answer starts blank
+	if (c.kind === 'text' || c.kind === 'answer') return ''; // a written answer or a form starts blank
 	const sig = signatureOf(c) ?? `def ${c.entry}(*args)`;
 	return `import numpy as np\n\n\n${sig}:\n    ...\n`;
 }

@@ -28,10 +28,12 @@
 	{#if s.worker}
 		<p class="muted">{s.verdict === 'RUNNING' ? 'Judging on' : 'Judged on'} {s.worker}.</p>
 	{/if}
-	{#if s.verdict === 'AC'}
+	{#if s.verdict === 'AC' && !s.feedback}
 		<p class="muted">Passed all {s.n_tests} tests.</p>
 	{/if}
-	{#if s.score && s.feedback}
+	{#if s.score && s.feedback?.fields}
+		<p><strong>{s.score.correct} of {s.score.total} answers right</strong>; every box must be right.</p>
+	{:else if s.score && s.feedback}
 		<p>
 			<strong>{s.score.correct} of {s.score.total} points</strong>; {pct(s.score.need)} of the points are needed.
 		</p>
@@ -41,12 +43,22 @@
 			{pct(s.score.need)}.
 		</p>
 	{/if}
-	{#if s.detail}
+	{#if s.detail && !s.feedback?.fields}
 		<pre class="detail">{s.detail}</pre>
 	{/if}
 </div>
 
-{#if s.feedback}
+{#if s.feedback?.fields}
+	<!-- An answer form (D-018): which fields are right; the values stay hidden for the next try. -->
+	<ul class="fields">
+		{#each s.feedback.fields as f (f.name)}
+			<li>
+				<code>{f.name}</code>
+				<span class={f.ok ? 'ok' : 'bad'}>{f.ok ? 'right' : 'wrong'}</span>{#if f.message}<span class="muted"> · {f.message}</span>{/if}
+			</li>
+		{/each}
+	</ul>
+{:else if s.feedback?.criteria}
 	<!-- A written answer (D-012): the grader's points, comment and quote for each rubric criterion. -->
 	{#if graderLabel(s.grader) ?? s.feedback.model}<p class="muted">Graded by {graderLabel(s.grader) ?? s.feedback.model}.</p>{/if}
 	<ol class="feedback">
@@ -115,6 +127,12 @@
 	}
 	.sample {
 		margin-top: 0.75rem;
+	}
+	.fields {
+		list-style: none;
+		padding: 0;
+		display: grid;
+		gap: 0.3rem;
 	}
 	.feedback {
 		margin: 1rem 0 0;
