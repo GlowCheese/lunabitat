@@ -1,8 +1,10 @@
 const MAX_CODE_BYTES = 256 * 1024;
+import { DEFAULT_GRADER, isGrader, type GraderId } from '$lib/graders';
+
 const MAX_PREDICTIONS_BYTES = 64 * 1024 * 1024; // judge/judge.py MAX_PREDICTIONS_MB
 const MAX_TEXT_CHARS = 20_000; // judge/grader.py MAX_ANSWER_CHARS
 
-export type Answer = { code: string; upload?: { name: string; data: Buffer } };
+export type Answer = { code: string; upload?: { name: string; data: Buffer }; grader?: GraderId };
 
 /**
  * The answer in a submit form: code (typed, or an uploaded .py) for a code checkpoint, an .npy
@@ -15,7 +17,9 @@ export async function readAnswer(form: FormData, kind: 'code' | 'predictions' | 
 		const text = String(form.get('code') ?? '');
 		if (!text.trim()) return { message: 'The answer is empty.', code: text };
 		if (text.length > MAX_TEXT_CHARS) return { message: `The answer is longer than ${MAX_TEXT_CHARS.toLocaleString('en')} characters.`, code: text };
-		return { code: text };
+		const grader = form.get('grader') ?? DEFAULT_GRADER;
+		if (!isGrader(grader)) return { message: 'Pick a model to grade the answer.', code: text };
+		return { code: text, grader };
 	}
 	if (kind === 'predictions') {
 		if (!(file instanceof File) || file.size === 0) return { message: 'Choose an .npy file of predictions.', code: '' };

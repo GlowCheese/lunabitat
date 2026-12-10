@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { DEFAULT_GRADER, GRADERS } from '$lib/graders';
 	import { goto, invalidateAll } from '$app/navigation';
 	import AttemptVerdict from '$lib/AttemptVerdict.svelte';
 	import RunResult from '$lib/RunResult.svelte';
@@ -150,6 +151,12 @@
 					<input type="hidden" name="checkpoint" value={data.step.index} />
 					<input type="hidden" name="code" value={data.regrade} />
 					<button>Grade again</button>
+					<label class="muted">
+						by
+						<select name="grader" value={data.latest.grader ?? DEFAULT_GRADER}>
+							{#each GRADERS as g (g.id)}<option value={g.id}>{g.label}</option>{/each}
+						</select>
+					</label>
 					<span class="muted">The same answer, graded once more: the model's grades can vary a little.</span>
 				</form>
 			{/if}

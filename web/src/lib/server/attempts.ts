@@ -119,7 +119,7 @@ export async function submitToAttempt(
 	userId: number,
 	a: Attempt,
 	problem: Problem,
-	answer: { code: string; upload?: { name: string; data: Buffer } }
+	answer: { code: string; upload?: { name: string; data: Buffer }; grader?: string }
 ): Promise<{ id: number } | { refused: string }> {
 	if (a.finished) return { refused: 'This attempt is finished. Start a new one from the problem page.' };
 	if (a.pending) return { refused: 'Your last submission is still being judged.' };

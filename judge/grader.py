@@ -27,11 +27,10 @@ when a provider fails (an HTTP error, a timeout, a refusal, an unusable reply):
 A rubric is verified with one grader; switching the grader means verifying the text checkpoints again.
 
 Environment (the worker passes the keys only to jobs that need `ai`, which never run code):
-    AI_GRADER                                     sonnet (default) or hydrogen
+    AI_GRADER                                     sonnet or hydrogen: the model the learner picked on the
+                                                  submit page (the worker sets it per job); default sonnet
     ANTHROPIC_API_KEY, ROUTEAPI_API_KEY, OPENROUTER_API_KEY   one per provider
     AI_GRADER_MODEL_ANTHROPIC, AI_GRADER_MODEL, AI_GRADER_MODEL_OPENROUTER   Sonnet's model ids, defaults above
-    AI_GRADER_EFFORT_SONNET, AI_GRADER_EFFORT_HYDROGEN   each model's thinking effort, default high,
-                                                  sent to every provider in its own form (EFFORTS)
     AI_ROUTEAPI_BASE_URL, AI_OPENROUTER_BASE_URL  defaults below; a test may point them at a mock
                                                   (RouteAPI's speaks Anthropic's API, OpenRouter's OpenAI's)
     AI_PRICE_INPUT_PER_MTOK, AI_PRICE_OUTPUT_PER_MTOK  USD per million tokens, for the cost of a model
@@ -57,8 +56,9 @@ MAX_ANSWER_CHARS = 20_000
 LIST_PRICES = {"claude-sonnet-5-5": (2.0, 10.0), "anthropic/claude-sonnet-5.5": (2.0, 10.0),
                "gemini-4-hydrogen": (1.5, 7.5), "google/gemini-4-hydrogen": (1.5, 7.5)}  # OpenRouter's list, 2026-12-10
 GRADERS = ("sonnet", "hydrogen")
-# The effort levels each model takes (Gemini 4 rejects `max` and cannot think at `none`).
-EFFORTS = {"sonnet": ("low", "medium", "high", "xhigh", "max"), "hydrogen": ("minimal", "low", "medium", "high", "xhigh")}
+# Thinking effort for both models, the owner's choice (2026-12-10); every provider takes "high",
+# each in its own form (output_config.effort, reasoning.effort, reasoning_effort).
+EFFORT = "high"
 SCHEMA = {
     "type": "object",
     "properties": {"criteria": {"type": "array", "items": {
@@ -170,9 +170,7 @@ def providers() -> list[dict]:
     which = (env.get("AI_GRADER") or "sonnet").strip().lower()
     if which not in GRADERS:
         raise GraderError(f"AI_GRADER is {which!r}: it must be one of {', '.join(GRADERS)}")
-    effort = (env.get(f"AI_GRADER_EFFORT_{which.upper()}") or "high").strip().lower()
-    if effort not in EFFORTS[which]:
-        raise GraderError(f"AI_GRADER_EFFORT_{which.upper()} is {effort!r}: {which} takes {', '.join(EFFORTS[which])}")
+    effort = EFFORT
     routeapi = (env.get("AI_ROUTEAPI_BASE_URL") or "https://api.routeapi.ai").rstrip("/")
     openrouter = env.get("AI_OPENROUTER_BASE_URL") or "https://openrouter.ai/api/v1"
     out = []

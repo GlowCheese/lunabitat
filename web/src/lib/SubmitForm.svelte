@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import CodeEditor from '$lib/CodeEditor.svelte';
+	import { DEFAULT_GRADER, GRADERS, isGrader } from '$lib/graders';
 
 	type Step = { kind: 'code' | 'predictions' | 'text'; entry: string; libraries: string[]; time_budget: number | null; needs: string[] };
 
@@ -49,6 +50,25 @@
 		}
 	}
 	const words = $derived(text.trim() ? text.trim().split(/\s+/).length : 0);
+
+	// The model that grades a written answer (D-012): the last one picked, remembered in the browser.
+	let grader = $state<string>(DEFAULT_GRADER);
+	$effect.pre(() => {
+		if (step.kind !== 'text') return;
+		try {
+			const saved = localStorage.getItem('lunabitat:grader');
+			if (isGrader(saved)) grader = saved;
+		} catch {
+			// storage unavailable: the default
+		}
+	});
+	function keepGrader() {
+		try {
+			localStorage.setItem('lunabitat:grader', grader);
+		} catch {
+			// storage unavailable
+		}
+	}
 </script>
 
 {#if step.kind === 'text' && rubric}
@@ -102,6 +122,12 @@
 			Your answer <span class="muted">· {words} words</span>
 			<textarea name="code" rows="14" maxlength="20000" bind:value={text} oninput={keep} required></textarea>
 		</label>
+		<fieldset class="graders">
+			<legend>Graded by</legend>
+			{#each GRADERS as g (g.id)}
+				<label class="choice"><input type="radio" name="grader" value={g.id} bind:group={grader} onchange={keepGrader} /> {g.label}</label>
+			{/each}
+		</fieldset>
 	{:else}
 		{#key draftKey}
 			<CodeEditor slug={draftKey} {starter} initial={failed?.code} />
@@ -151,6 +177,26 @@
 	}
 	.rubric {
 		margin-bottom: 1rem;
+	}
+	.graders {
+		display: flex;
+		gap: 1.25rem;
+		flex-wrap: wrap;
+		border: none;
+		padding: 0;
+		margin: 0;
+		font-size: 0.9em;
+	}
+	.graders legend {
+		color: var(--muted);
+		padding: 0;
+		margin-bottom: 0.2rem;
+	}
+	.choice {
+		display: flex;
+		gap: 0.35rem;
+		align-items: center;
+		font-size: 1em;
 	}
 	.rubric h3 {
 		margin: 0 0 0.3rem;

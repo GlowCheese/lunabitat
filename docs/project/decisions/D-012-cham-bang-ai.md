@@ -21,4 +21,4 @@ updated: 2026-12-10
 **Recommendation**: A. Giữ được cảm giác "nộp là biết" cho bài mở, và vẫn kiểm chứng được như các bài khác.
 
 **Owner chọn**: A (2026-11-26), thêm: gọi AI qua RouteAPI là mặc định; khi request lỗi (hết hạn mức, quá tải, hết thời gian chờ) thì chuyển sang OpenRouter. Key của cả hai nằm trong `.env`, bạn tự điền.
-Bổ sung 2026-12-10: chọn được người chấm: Sonnet 5.5 (Anthropic → RouteAPI → OpenRouter) hoặc Gemini 4 Hydrogen (RouteAPI → OpenRouter).
+Bổ sung 2026-12-10: chọn người chấm trên trang nộp: Sonnet 5.5 (Anthropic → RouteAPI → OpenRouter) hoặc Gemini 4 Hydrogen (RouteAPI → OpenRouter), effort high.

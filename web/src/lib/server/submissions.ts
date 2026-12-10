@@ -21,9 +21,10 @@ type Row = {
 	attempt_id: number | null;
 	visuals?: TestVisual[] | null;
 	feedback?: Feedback | null;
+	grader?: string | null;
 };
 
-export const COLUMNS = ['id', 'slug', 'created_at', 'verdict', 'n_tests', 'failed_test', 'max_time', 'detail', 'tests', 'score', 'worker', 'needs', 'checkpoint', 'attempt_id', 'feedback'];
+export const COLUMNS = ['id', 'slug', 'created_at', 'verdict', 'n_tests', 'failed_test', 'max_time', 'detail', 'tests', 'score', 'worker', 'needs', 'checkpoint', 'attempt_id', 'feedback', 'grader'];
 export type { Row as SubmissionRow };
 
 export function toSubmission(r: Row): Submission {
@@ -43,7 +44,8 @@ export function toSubmission(r: Row): Submission {
 		checkpoint: r.checkpoint || undefined,
 		attempt_id: r.attempt_id ?? undefined,
 		visuals: r.visuals ?? undefined,
-		feedback: r.feedback ?? undefined
+		feedback: r.feedback ?? undefined,
+		grader: r.grader ?? undefined
 	};
 }
 
@@ -97,13 +99,13 @@ export async function attemptedSlugs(userId: number): Promise<Set<string>> {
 export async function createSubmission(
 	userId: number,
 	slug: string,
-	answer: { code: string; checkpoint?: number; attemptId?: number; needs?: string[]; upload?: { name: string; data: Buffer } }
+	answer: { code: string; checkpoint?: number; attemptId?: number; needs?: string[]; upload?: { name: string; data: Buffer }; grader?: string }
 ): Promise<number> {
 	const needs = answer.needs ?? [];
 	const [row] = await db()<{ id: number }[]>`
-		insert into submissions (user_id, slug, code, checkpoint, attempt_id, needs, upload, upload_name)
+		insert into submissions (user_id, slug, code, checkpoint, attempt_id, needs, upload, upload_name, grader)
 		values (${userId}, ${slug}, ${answer.code}, ${answer.checkpoint ?? 0}, ${answer.attemptId ?? null},
-			${`{${needs.join(',')}}`}::text[], ${answer.upload?.data ?? null}, ${answer.upload?.name ?? null})
+			${`{${needs.join(',')}}`}::text[], ${answer.upload?.data ?? null}, ${answer.upload?.name ?? null}, ${answer.grader ?? null})
 		returning id`;
 	return row.id;
 }

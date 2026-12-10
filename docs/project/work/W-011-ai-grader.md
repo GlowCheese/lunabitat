@@ -30,4 +30,6 @@ Sonnet's verify then passed the forged-marker answer once in three (9/10). `judg
 
 Final verify of `unet-segmentation` checkpoint 3 passes with both graders (Sonnet 0.30 USD, Hydrogen 0.62 USD).
 
-**Next**: PR; then on the Pi the owner fills the keys, `AI_MONTHLY_BUDGET_USD` and `LUNABITAT_WORKER_CAPS=ai`. Then on the Pi the owner fills the keys and `LUNABITAT_WORKER_CAPS=ai`.
+**2026-12-10, web choice**: the owner asked to pick the grader on the web, effort fixed at high. Migration 007 adds `submissions.grader`; the submit form of a text checkpoint has a Graded by choice (remembered in the browser), Grade again too; the worker sets `AI_GRADER` per job; the effort knobs are gone.
+
+**Next**: the dev web walk of the choice, commit, PR; then on the Pi the owner fills the keys, `AI_MONTHLY_BUDGET_USD` and `LUNABITAT_WORKER_CAPS=ai`.

@@ -3,7 +3,7 @@
 grant usage on schema public to lunabitat_worker;
 grant select on settings to lunabitat_worker;
 grant select, insert, update on workers to lunabitat_worker;
-grant select (id, slug, code, checkpoint, upload, upload_name, verdict, needs, worker, attempt, lease_until, created_at),
+grant select (id, slug, code, checkpoint, upload, upload_name, verdict, needs, grader, worker, attempt, lease_until, created_at),
 	update (verdict, n_tests, failed_test, max_time, detail, tests, score, visuals, feedback, worker, attempt, lease_until)
 	on submissions to lunabitat_worker;
 grant select, insert, delete on submission_files to lunabitat_worker;

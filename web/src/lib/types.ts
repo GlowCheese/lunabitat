@@ -80,6 +80,8 @@ export type Submission = {
 	visuals?: TestVisual[];
 	/** A text checkpoint's grade, criterion by criterion (D-012). */
 	feedback?: Feedback;
+	/** The model the learner picked to grade a written answer (D-012). */
+	grader?: string;
 };
 
 /** The AI grader's verdict on each rubric criterion; `quote_found` is false when the quote is not in the answer. */
