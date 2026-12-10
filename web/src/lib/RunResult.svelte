@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Verdict from '$lib/Verdict.svelte';
 	import Visuals from '$lib/Visuals.svelte';
+	import { graderLabel } from '$lib/graders';
 	import type { Submission } from '$lib/types';
 
 	let { s, machines = [] }: { s: Submission; machines?: { name: string; caps: string[] }[] } = $props();
@@ -47,7 +48,7 @@
 
 {#if s.feedback}
 	<!-- A written answer (D-012): the grader's points, comment and quote for each rubric criterion. -->
-	{#if s.feedback.model}<p class="muted">Graded by {s.feedback.model}.</p>{/if}
+	{#if graderLabel(s.grader) ?? s.feedback.model}<p class="muted">Graded by {graderLabel(s.grader) ?? s.feedback.model}.</p>{/if}
 	<ol class="feedback">
 		{#each s.feedback.criteria as c (c.id)}
 			<li>
