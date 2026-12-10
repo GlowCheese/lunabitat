@@ -5,6 +5,8 @@ A problem with variants has problems/<slug>/variants.py:
     COUNT = 30                      optional, how many variants (default DEFAULT_COUNT)
     def make(rng) -> dict:          the parameters of one variant, from a numpy Generator seeded by
                                     the problem and the variant's index; numbers, strings, lists
+    def make(rng, index) -> dict:   the same, also told the index (0..COUNT-1), to spread modes
+                                    evenly (index % 3) or pick from a fixed list of configurations
 
 Its checkpoints' briefs, after pages and field labels are Jinja2 templates over those parameters:
 `{{ a }}`, `$A = {{ A | tex }}$` (a list of rows as a matrix, a list as a column vector),
@@ -19,6 +21,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import inspect
 import json
 import math
 from pathlib import Path
@@ -66,7 +69,9 @@ def _make(problem_dir: Path, index: int) -> dict:
     if not 0 <= index < n:
         raise ValueError(f"{problem_dir.name} has variants 0..{n - 1}, not {index}")
     seed = int.from_bytes(hashlib.sha256(problem_dir.name.encode()).digest()[:4], "big")
-    p = plain(mod.make(np.random.default_rng([seed, index])))
+    rng = np.random.default_rng([seed, index])
+    takes_index = len(inspect.signature(mod.make).parameters) >= 2
+    p = plain(mod.make(rng, index) if takes_index else mod.make(rng))
     if not isinstance(p, dict):
         raise ValueError(f"{problem_dir.name}: make() must return a dict")
     json.dumps(p)  # numbers, strings, lists and dicts only
