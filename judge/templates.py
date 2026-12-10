@@ -9,6 +9,8 @@ A problem with variants has problems/<slug>/variants.py:
 Its checkpoints' briefs, after pages and field labels are Jinja2 templates over those parameters:
 `{{ a }}`, `$A = {{ A | tex }}$` (a list of rows as a matrix, a list as a column vector),
 `{{ x | num }}` (an integer stays an integer), `{% if p.mode == "inverse" %}…{% endif %}`.
+A string entry of a vector or matrix is LaTeX kept as it is (`[3, "t", 1]` shows an unknown `t`).
+`p` names all the parameters together, so no parameter is called `p`.
 The overview (problem.md) is shared by every variant and has no template tags. Only answer
 checkpoints read the parameters (`answer(p)` in ref.py); in other kinds the brief stays the same.
 """
@@ -41,8 +43,20 @@ def count(problem_dir: Path) -> int:
     return 0 if mod is None else int(getattr(mod, "COUNT", DEFAULT_COUNT))
 
 
+_PARAMS: dict = {}
+
+
 def params(problem_dir: Path, index: int) -> dict:
-    """The parameters of variant `index`, the same on every machine and every run."""
+    """The parameters of variant `index`, the same on every machine and every run. Kept per process
+    (verify asks for each variant many times), keyed by variants.py's modification time."""
+    path = problem_dir / "variants.py"
+    key = (str(problem_dir), index, path.stat().st_mtime_ns if path.is_file() else None)
+    if key not in _PARAMS:
+        _PARAMS[key] = _make(problem_dir, index)
+    return json.loads(json.dumps(_PARAMS[key]))  # a fresh copy: a caller may change what it gets
+
+
+def _make(problem_dir: Path, index: int) -> dict:
     import numpy as np
 
     mod = module(problem_dir)
@@ -56,6 +70,8 @@ def params(problem_dir: Path, index: int) -> dict:
     if not isinstance(p, dict):
         raise ValueError(f"{problem_dir.name}: make() must return a dict")
     json.dumps(p)  # numbers, strings, lists and dicts only
+    if "p" in p:
+        raise ValueError(f"{problem_dir.name}: no parameter may be named p, which templates use for all of them")
     return p
 
 
@@ -71,7 +87,10 @@ def plain(value):
 
 
 def num(x) -> str:
-    """A number as a statement shows it: integers without a decimal point, others to 4 significant digits."""
+    """A number as a statement shows it: integers without a decimal point, others to 4 significant digits.
+    A string is already LaTeX (an unknown in a vector) and stays as it is."""
+    if isinstance(x, str):
+        return x
     x = float(x)
     if math.isclose(x, round(x), abs_tol=1e-9):
         return str(int(round(x)))
