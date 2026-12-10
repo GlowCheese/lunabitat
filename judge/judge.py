@@ -640,7 +640,12 @@ def variant_params(problem: dict, variant: int | None) -> dict:
 def answer_page(problem: dict, p: dict) -> tuple[dict, list[dict]]:
     """ref.py's values for the variant and the fields the form shows for them."""
     ref = _import(problem["dir"] / "ref.py", f"ref_{problem['key']}").answer(p)
-    return ref, answers.field_specs(problem, ref, render=lambda s: templates.render(s, p))
+    return ref, answers.field_specs(problem, ref, render=_filler(problem, p))
+
+
+def _filler(problem: dict, p: dict):
+    """Pages and labels go through Jinja only in a problem with variants; elsewhere `{{` is LaTeX."""
+    return (lambda s: templates.render(s, p)) if problem["variants"] else (lambda s: s)
 
 
 def _judge_answer(problem: dict, file: Path, variant: int | None) -> dict:
@@ -674,12 +679,13 @@ def page(slug: str, variant: int | None = None) -> dict:
     the fields of its answer checkpoints. Without variants, the problem as written."""
     base = load_problem(slug)
     p = variant_params(base, variant)
+    fill = _filler(base, p)
     out = []
     dirs = checkpoint_dirs(slug)
     for k in range(max(1, len(dirs))):
         c = load_problem(slug, checkpoint=k)
-        entry = {"index": k, "statement": templates.render(c.get("checkpoint_statement", c["statement"]), p),
-                 "after": templates.render(_read_if(dirs[k] / "after.md"), p) if dirs else None}
+        entry = {"index": k, "statement": fill(c.get("checkpoint_statement", c["statement"])),
+                 "after": fill(_read_if(dirs[k] / "after.md")) if dirs else None}
         if c["kind"] == "answer":
             entry["fields"] = answer_page(c, p)[1]
         out.append(entry)
@@ -801,14 +807,15 @@ def _template_errors(slug: str) -> list[str]:
         if changed is None:
             print(f"note: {slug} has no {templates.LOCK} yet; run `judge.py lock {slug}` when it lands")
         errors += [f"{slug}: {e}" for e in changed or []]
+    if not has:  # nothing is rendered, so `{{` is only LaTeX (`{{l'_1}^2`)
+        return errors
     if templates.has_tags(parse_frontmatter((folder / "problem.md").read_text(encoding="utf8"))[1]):
         errors.append(f"{slug}: problem.md is the overview every variant shares, so it has no template tags")
     for k, d in enumerate(dirs):
         c = load_problem(slug, checkpoint=k)
         tagged = templates.has_tags(c.get("checkpoint_statement")) or templates.has_tags(_read_if(d / "after.md"))
-        if tagged and not (has and c["kind"] == "answer"):
-            why = "the problem has no variants.py" if not has else f"a {c['kind']} checkpoint does not read the variant"
-            errors.append(f"{c['key']}: template tags in its pages, but {why}")
+        if tagged and c["kind"] != "answer":
+            errors.append(f"{c['key']}: template tags in its pages, but a {c['kind']} checkpoint does not read the variant")
     return errors
 
 
