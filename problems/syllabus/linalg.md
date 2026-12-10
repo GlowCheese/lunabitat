@@ -32,7 +32,7 @@ read: 3Blue1Brown "The determinant", "Inverse matrices, column space and null sp
 - elimination: Gaussian elimination, pivots, row echelon form and the LU factorisation · after: matrix-vector
 - rank-nullspace: rank, column space and null space; the whole solution set of Ax = b · after: elimination
 - matrix-inverse: the inverse and when it exists; solving a system instead of forming the inverse · after: elimination, matrix-product
-- determinant: the determinant as signed area or volume scale; det(AB) and singularity · after: transforms-2d
+- determinant: the determinant as signed area or volume scale; det(AB) and singularity · after: transforms-2d, elimination, cross-product
 
 ## orthogonality — Bases, change of basis and orthogonality
 
