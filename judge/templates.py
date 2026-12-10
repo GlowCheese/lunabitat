@@ -36,14 +36,22 @@ LOCK = "variants.lock"
 TAGS = ("{{", "{%")
 
 
+_MODULES: dict = {}
+
+
 def module(problem_dir: Path):
+    """variants.py, loaded once per process (so it may keep what it computed for one variant to
+    draw the next, as long as each index's parameters never depend on the order of the calls)."""
     path = problem_dir / "variants.py"
     if not path.is_file():
         return None
-    spec = importlib.util.spec_from_file_location(f"variants_{problem_dir.name.replace('-', '_')}", path)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+    key = (str(path), path.stat().st_mtime_ns)
+    if key not in _MODULES:
+        spec = importlib.util.spec_from_file_location(f"variants_{problem_dir.name.replace('-', '_')}", path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        _MODULES[key] = mod
+    return _MODULES[key]
 
 
 def count(problem_dir: Path) -> int:
