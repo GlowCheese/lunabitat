@@ -144,3 +144,23 @@ The first run also prints a read-only deploy key to add on GitHub (repository **
 
 Logs: `journalctl -u lunabitat-worker -f`. To stop judging on a machine: `sudo systemctl disable --now lunabitat-worker`. A submission it was judging goes back to the queue. If a machine dies mid-judging, another one takes the submission after about a minute.
 
+
+## AI grading (D-012)
+
+Written answers (checkpoints with `kind: text`) are graded by an AI model (M-008). Only the Pi grades them, because it is always on: add to the Pi's `web/.env`
+
+```sh
+LUNABITAT_WORKER_CAPS=ai          # the Pi has no GPU, so ai alone
+ANTHROPIC_API_KEY=                # Claude Sonnet 5.5, tried first
+ROUTEAPI_API_KEY=                 # Sonnet's second try, Gemini 4 Hydrogen's first
+OPENROUTER_API_KEY=               # the last try for both
+AI_MONTHLY_BUDGET_USD=5           # without it the Pi refuses to grade
+```
+
+then `sudo systemctl restart lunabitat`. The log line `[worker pi5] ready: caps [ai]` says it took. A missing key only skips that provider. Each grading costs about 1–2 US cents; what was spent is in the `ai_usage` table:
+
+```sh
+cd ~/Programming/lunabitat/web && psql "$(sed -n 's/^DATABASE_URL=//p' .env)" -c "select date_trunc('month', created_at) as month, count(*), sum(cost_usd) from ai_usage group by 1 order by 1"
+```
+
+The keys reach the judge only for these jobs, never for code that runs a submission. The other machines need none of this.
