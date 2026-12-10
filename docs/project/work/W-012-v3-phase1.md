@@ -29,8 +29,10 @@ The owner picked all 15 ideas (2026-12-10):
 
 All are answer checkpoints with variants, except the LU one.
 
-Free-shape fields no longer show the expected shape in a wrong answer's hint.
+Free-shape fields no longer show the expected shape in a wrong answer's hint. Judge additions met while composing: LaTeX strings inside `tex`, `make(rng, index)`, parameters and `variants.py` kept per process, and `variants.lock` (`judge.py lock`), which verify checks so released variants never change under attempts.
 
-**Next**: compose (Fable) and review (Opus) one block at a time, at most 3 agents at once; then the `gate:` lines in `linalg.md`, the bank verify, the dev web walk, and a PR. Composer notes: no pictures per variant, so give the corners as coordinates; introduce the 3×3 homogeneous affine matrix in two sentences where a problem needs it.
+Composed, reviewed (Opus) and walked on the dev web: `mix-two-colours`, `descriptor-angles`, `split-along-a-line`, `cross-product-lines` (block `vectors`) and `columns-of-a-matrix` (block `linear-maps`). The review fixes after Fable's limit ran out were applied by the orchestrator.
+
+**Next**: Fable's limit resets 2026-12-14 06:00. Left: `vectors-gate`, the other four of `linear-maps` (`build-a-transform`, `rows-and-transposes`, `rotate-about-centre`, `linear-maps-gate`) and all five of `linear-systems`. Then the `gate:` lines in `linalg.md`, the bank verify, the dev web walk and a PR. The shared composer brief (rules learnt in review: no guessable fields, rejection rules written out in `variants.py`, `make(rng, index)` to spread modes) lives in the session scratchpad; its rules are now in `problems/AUTHORING.md`.
 
 **Traps**: skill ids are global, so moving a skill to another file breaks no problem. A gate is an ordinary multi-step problem until the roadmap page exists (phase 2).
