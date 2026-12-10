@@ -172,7 +172,14 @@ def compare(expected, got: np.ndarray, spec: dict) -> tuple[bool, str | None]:
         if e.shape != g.shape:
             return False, "not the right number of values"
         return _close(g, e, tol), None
-    if got.shape != exp.shape:
+    if spec["shape"] is None:
+        # a free field: one typed row stands for a vector or a number, and a wrong shape is only
+        # "wrong", since the shape is part of what the learner has to find
+        if exp.ndim <= 1 and got.ndim == 2 and 1 in got.shape:
+            got = got.ravel() if exp.ndim == 1 else got.reshape(())
+        if got.shape != exp.shape:
+            return False, "not the right shape"
+    elif got.shape != exp.shape:
         return False, f"should have shape {exp.shape}"
     if up_to == "sign":
         return _close(got, exp, tol) or _close(-got, exp, tol), None

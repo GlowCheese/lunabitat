@@ -4,7 +4,7 @@ kind: work
 title: v3 phase 1 (D-019): skill graph, number and matrix answers, variants, first linear-algebra blocks
 summary: The first round of D-019 A, which goes end to end on a small subject. It covers the skill graph with prerequisites and blocks, the number and matrix answer kinds, variants, and linear-algebra blocks 1–3 with their problems and gates.
 level: tech
-status: blocked
+status: active
 links: [D-019, D-016, F-010, F-011, D-018, R-001]
 updated: 2026-12-10
 ---
@@ -22,13 +22,15 @@ updated: 2026-12-10
 
 Steps 3 and 4: the judge (`judge/answers.py`, `judge/templates.py`, the `page` and `answer-ref` commands) and the web (migration 008 `variant` on attempts and submissions, the answer form with a browser draft, per-field results). Tested on a fixture with 5 variants: verify, the dev web walk (`e2e-attempt-refs.mjs` types ref's values), and the browser. The ideas agent proposed 11 practice problems and 3 gates for blocks 1–3.
 
-Ideas, waiting for the owner's pick:
+The owner picked all 15 ideas (2026-12-10):
 - **vectors**: mix-two-colours 800, descriptor-angles 900, split-along-a-line 1000, cross-product-lines 1200, gate vectors-gate 1200.
 - **linear-maps**: columns-of-a-matrix 800, build-a-transform 1000, rows-and-transposes 1100, rotate-about-centre 1200, gate linear-maps-gate 1200.
 - **linear-systems**: eliminate-by-hand 1000, area-scale-and-inverse 1200, count-the-solutions 1300 (span), lu-partial-pivoting 1400 (code), gate linear-systems-gate 1300.
 
 All are answer checkpoints with variants, except the LU one.
 
-**Next**: the owner picks. Then compose (Fable) and review (Opus) one block at a time. Composer notes: no pictures per variant, so give the corners as coordinates; introduce the 3×3 homogeneous affine matrix in two sentences where a problem needs it.
+Free-shape fields no longer show the expected shape in a wrong answer's hint.
+
+**Next**: compose (Fable) and review (Opus) one block at a time, at most 3 agents at once; then the `gate:` lines in `linalg.md`, the bank verify, the dev web walk, and a PR. Composer notes: no pictures per variant, so give the corners as coordinates; introduce the 3×3 homogeneous affine matrix in two sentences where a problem needs it.
 
 **Traps**: skill ids are global, so moving a skill to another file breaks no problem. A gate is an ordinary multi-step problem until the roadmap page exists (phase 2).
