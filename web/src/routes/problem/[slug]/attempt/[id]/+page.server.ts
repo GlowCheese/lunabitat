@@ -1,6 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { readAnswer } from '$lib/server/answer';
-import { attemptPages, finishAttempt, getAttempt, landingPage, pageHtml, submitToAttempt } from '$lib/server/attempts';
+import { attemptPages, finishAttempt, getAttempt, landingPage, pageHtml, rubricHtml, submitToAttempt } from '$lib/server/attempts';
 import { requireUser } from '$lib/server/guard';
 import { getProblem, getSamples, starterCode } from '$lib/server/problems';
 import { getSubmission, onlineWorkers } from '$lib/server/submissions';
@@ -28,7 +28,8 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 	const c = k >= 0 ? problem.checkpoints![k] : null;
 	const here = runs.filter((r) => (r.checkpoint ?? 0) === k);
 	const latestId = page.kind === 'result' ? here.at(-1)?.id : undefined;
-	const latest = latestId ? ((await getSubmission(latestId, user.id))?.submission ?? null) : null;
+	const latestFull = latestId ? await getSubmission(latestId, user.id) : null;
+	const latest = latestFull?.submission ?? null;
 	const pending = latest?.verdict === 'QUEUED' || latest?.verdict === 'RUNNING';
 	// Why this checkpoint takes no submission now; its submit page then shows the last one, read-only.
 	const closed = attempt.finished ? 'finished' : k < attempt.current ? 'passed' : attempt.pending ? 'pending' : null;
@@ -41,6 +42,13 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		html: pageHtml(problem, page),
 		step: c ? { index: k, title: c.title, kind: c.kind, entry: c.entry, libraries: c.libraries, time_budget: c.time_budget, needs: c.needs } : null,
 		starter: page.kind === 'submit' && !closed ? starterCode(problem, k) : null,
+		// A text checkpoint shows its rubric where the answer is written (D-012).
+		rubric: page.kind === 'submit' && c?.kind === 'text' ? rubricHtml(c.rubric) : null,
+		// The answer to grade again, when the grader's verdict on it is in doubt (D-012).
+		regrade:
+			c?.kind === 'text' && !closed && latest && (latest.verdict === 'WA' || latest.verdict === 'JUDGE_ERROR')
+				? (latestFull?.code ?? null)
+				: null,
 		closed,
 		submitted: shown ? { ...shown.submission, code: shown.code, uploadName: shown.uploadName } : null,
 		// The samples go with the first brief page of a checkpoint (F-007), where its data is introduced;

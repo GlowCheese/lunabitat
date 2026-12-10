@@ -1,7 +1,7 @@
 """Lunabitat judge.
 
     python3 judge/judge.py list                       every problem as JSON (frontmatter + statement)
-    python3 judge/judge.py run <slug> <solution.py|predictions.npy> [--checkpoint N] [--artifacts DIR]
+    python3 judge/judge.py run <slug> <solution.py|predictions.npy|answer.md> [--checkpoint N] [--artifacts DIR]
                                                       judge a solution, print the result as JSON;
                                                       with DIR, draw the sample tests there (F-008)
     python3 judge/judge.py samples <slug> [--checkpoint N]   draw the sample tests, print their manifest (F-007)
@@ -52,6 +52,10 @@ brief page. `--checkpoint N` (from 0) picks one; a one-step problem is checkpoin
     kind: predictions   gen.py makes one test (the test set); the statement offers its inputs as
                         inputs.npz and the submission is an .npy of outputs, checked by check.py;
                         ref.py and wrong/*.py are code whose output is graded the same way
+    kind: text          a written answer, graded by an AI model against the public rubric.md of
+                        the folder (D-012, judge/grader.py); no code runs, so the checkpoint needs
+                        `ai` (a machine with the API keys). ref.md must AC and wrong/wa_*.md must WA,
+                        every time over VERIFY_TEXT_RUNS gradings, with a small spread of points
     time_budget: S      a fixed time limit of S seconds per test instead of the reference factor
                         (training within a compute budget)
 
@@ -75,6 +79,7 @@ from pathlib import Path
 
 import catalog
 import envs
+import grader
 import visual
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -83,7 +88,9 @@ CACHE = Path(os.environ.get("LUNABITAT_CACHE", ROOT / ".cache" / "judge"))
 RUNNER = Path(__file__).resolve().parent / "runner.py"
 SYLLABUS = PROBLEMS / "SYLLABUS.md"
 
-KINDS = ("code", "predictions")  # how a checkpoint is submitted (D-011); more come with problems that need them
+KINDS = ("code", "predictions", "text")  # how a checkpoint is submitted (D-011); more come with problems that need them
+VERIFY_TEXT_RUNS = 3  # gradings of each sample answer in verify (D-012)
+TEXT_SPREAD = 0.2  # largest spread of points between gradings of one answer, as a fraction of the total
 DEFAULTS = {"tl_factor": 5.0, "tl_min": 0.5, "mem_mb": 1024, "tolerance": 1e-6, "entry": "solve", "samples": 2, "needs": []}
 STARTUP_GRACE = 10.0  # seconds allowed for interpreter + numpy import + loading the solution
 GPU_STARTUP_GRACE = 30.0  # the same with torch and its CUDA libraries, read from a cold disk after a boot
@@ -147,7 +154,11 @@ def load_problem(slug: str, with_env: bool = False, checkpoint: int = 0) -> dict
         raise ValueError(f"{slug}: unknown kind {meta['kind']!r} (known: {', '.join(KINDS)})")
     meta["libraries"] = envs.libraries(meta)
     meta["needs"] = sorted(set([meta["needs"]] if isinstance(meta["needs"], str) else meta["needs"] or []))
-    if with_env:
+    if meta["kind"] == "text":  # graded by an AI model: only a machine with the keys (D-012)
+        meta["needs"] = sorted({*meta["needs"], "ai"})
+    elif "ai" in meta["needs"]:  # the worker hands the AI keys to `ai` jobs: no submitted code may run in one
+        raise ValueError(f"{meta['key']}: only a text checkpoint may need `ai`")
+    if with_env and meta["kind"] != "text":
         meta["python"] = envs.python_for(meta)
     return meta
 
@@ -165,7 +176,8 @@ def list_problems() -> list[dict]:
                 p["checkpoints"] = [
                     {"index": i, "title": c.get("title", f"Checkpoint {i + 1}"), "kind": c["kind"], "needs": c["needs"],
                      "statement": c["checkpoint_statement"], "time_budget": c.get("time_budget"), "entry": c["entry"],
-                     "libraries": c["libraries"], "after": _read_if(dirs[i] / "after.md")}
+                     "libraries": c["libraries"], "after": _read_if(dirs[i] / "after.md"),
+                     "rubric": _read_if(dirs[i] / "rubric.md") if c["kind"] == "text" else None}
                     for i, c in enumerate(steps)
                 ]
                 p["needs"] = sorted({n for c in steps for n in c["needs"]})
@@ -508,6 +520,8 @@ MAX_PREDICTIONS_MB = 64
 
 def judge(slug: str, solution: Path, artifacts: Path | None = None, checkpoint: int = 0) -> dict:
     problem = load_problem(slug, with_env=True, checkpoint=checkpoint)
+    if problem["kind"] == "text":
+        return _judge_text(problem, solution)
     folder, n, ref_times = prepare(problem)
     if problem["kind"] == "predictions" and solution.suffix != ".py":
         return _judge_predictions(problem, folder, solution)
@@ -557,6 +571,36 @@ def _judge_predictions(problem: dict, folder: Path, file: Path) -> dict:
     return res
 
 
+def _judge_text(problem: dict, file: Path) -> dict:
+    """A text checkpoint: the AI grader scores the answer against the rubric (D-012). Nothing is
+    run. A grader that cannot grade gives JUDGE_ERROR, never a verdict on the answer."""
+    rubric = grader.load_rubric(problem["dir"])
+    try:
+        answer = file.read_text(encoding="utf8")
+    except UnicodeDecodeError:
+        return {"verdict": "WA", "detail": "the answer is not UTF-8 text", "tests": [], "n_tests": 1}
+    if not answer.strip():
+        return {"verdict": "WA", "detail": "the answer is empty", "tests": [], "n_tests": 1}
+    if len(answer) > grader.MAX_ANSWER_CHARS:
+        return {"verdict": "WA", "detail": f"the answer is longer than {grader.MAX_ANSWER_CHARS} characters", "tests": [], "n_tests": 1}
+    question = problem.get("checkpoint_statement") or problem["statement"]
+    try:
+        g = grader.grade(question, rubric, answer)
+    except grader.GraderError as e:
+        return {"verdict": "JUDGE_ERROR", "detail": f"the AI grader could not grade this answer: {e}",
+                "ai": {"provider": None, "model": None, "usage": None, "cost_usd": e.cost_usd}}
+    need = float(rubric["need"])
+    ok = g["correct"] >= need * g["total"] - 1e-9
+    score = {"correct": g["correct"], "total": g["total"], "need": need}
+    res = {"verdict": "AC" if ok else "WA", "n_tests": 1,
+           "tests": [{"test": 0, "verdict": "OK" if ok else "WA", "time": None, "score": score}],
+           "score": _total_score([score]), "feedback": {"criteria": g["criteria"], "model": g["model"]},
+           "ai": {k: g[k] for k in ("provider", "model", "usage", "cost_usd")}}
+    if not ok:
+        res.update(failed_test=0, detail=f"{g['correct']} of {g['total']} points; {need:.0%} of the points are needed")
+    return res
+
+
 def _draw_samples(problem: dict, folder: Path, n: int, dest: Path, prefix: str, out_dir: Path | None) -> list[dict]:
     """Draw the sample tests (only those; F-008 B), with the solution's output when there is one."""
     import numpy as np
@@ -581,6 +625,8 @@ def samples(slug: str, checkpoint: int = 0) -> dict:
     A predictions checkpoint has no samples but `inputs.npz`: the test set without its answers.
     On a machine that lacks what the checkpoint needs, the samples come without the reference's output."""
     problem = load_problem(slug, checkpoint=checkpoint)
+    if problem["kind"] == "text":  # nothing to draw: the brief and the rubric are the whole checkpoint
+        return {"dir": "", "samples": [], "reference": None}
     if runnable_here(problem):
         problem["python"] = envs.python_for(problem)
         folder, n, _ = prepare(problem)
@@ -658,6 +704,8 @@ def _verify_one(slug: str, k: int) -> bool:
     if not runnable_here(problem):
         print(f"{name}: skipped (needs {', '.join(problem['needs'])}; set LUNABITAT_WORKER_CAPS on a machine that has it)")
         return True
+    if problem["kind"] == "text":
+        return _verify_text(slug, k, problem)
     ok = True
     try:
         res = judge(slug, problem["dir"] / "ref.py", checkpoint=k)
@@ -677,6 +725,42 @@ def _verify_one(slug: str, k: int) -> bool:
     return ok
 
 
+def _verify_text(slug: str, k: int, problem: dict) -> bool:
+    """A text checkpoint (D-012): ref.md must AC and every wrong/wa_*.md must WA, on each of
+    VERIFY_TEXT_RUNS gradings, and the points of one answer may not spread by more than
+    TEXT_SPREAD of the total. It calls the AI provider (1 + wrong answers) x runs times."""
+    name = problem["key"]
+    try:
+        grader.load_rubric(problem["dir"])
+    except (OSError, ValueError) as e:
+        print(f"{name}: ERROR rubric.md: {e}")
+        return False
+    answers = [(problem["dir"] / "ref.md", "AC")]
+    wrong = problem["dir"] / "wrong"
+    answers += [(f, f.name.split("_", 1)[0].upper()) for f in sorted(wrong.glob("*.md"))] if wrong.is_dir() else []
+    if len(answers) < 2:
+        print(f"{name}: ERROR a text checkpoint needs ref.md and at least one wrong/wa_*.md")
+        return False
+    ok, parts, cost = True, [], 0.0
+    for path, want in answers:
+        verdicts, points, total = [], [], 0
+        for _ in range(VERIFY_TEXT_RUNS):
+            r = judge(slug, path, checkpoint=k)
+            cost += (r.get("ai") or {}).get("cost_usd") or 0.0
+            verdicts.append(r["verdict"])
+            if "score" in r:
+                points.append(r["score"]["correct"])
+                total = r["score"]["total"]
+        spread = (max(points) - min(points)) if points else 0
+        good = all(v == want for v in verdicts) and len(points) == VERIFY_TEXT_RUNS and spread <= TEXT_SPREAD * total
+        label = "ref" if path.name == "ref.md" else path.name
+        note = "" if good else f" (expected {want} every time, spread at most {TEXT_SPREAD * total:.1f})"
+        parts.append(f"{label} {'/'.join(verdicts)} {points}/{total}{note}")
+        ok &= good
+    print(f"{name}: " + ", ".join(parts) + f" (AI cost {cost:.4f} USD)")
+    return ok
+
+
 def _score_text(res: dict) -> str:
     return f" {res['score']['score']:.0%}/{res['score']['need']:.0%}" if "score" in res else ""
 
@@ -688,8 +772,8 @@ def build_envs(prune: bool) -> int:
     for slug in [p["slug"] for p in list_problems()]:
         for k in range(max(1, len(checkpoint_dirs(slug)))):
             p = load_problem(slug, checkpoint=k)
-            if not runnable_here(p):
-                print(f"{p['key']}: skipped (needs {', '.join(p['needs'])})")
+            if not runnable_here(p) or p["kind"] == "text":
+                print(f"{p['key']}: skipped ({'no environment: a text checkpoint runs no code' if p['kind'] == 'text' else 'needs ' + ', '.join(p['needs'])})")
                 continue
             try:
                 python = envs.python_for(p)

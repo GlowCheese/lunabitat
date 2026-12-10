@@ -119,7 +119,7 @@ export async function submitToAttempt(
 	userId: number,
 	a: Attempt,
 	problem: Problem,
-	answer: { code: string; upload?: { name: string; data: Buffer } }
+	answer: { code: string; upload?: { name: string; data: Buffer }; grader?: string }
 ): Promise<{ id: number } | { refused: string }> {
 	if (a.finished) return { refused: 'This attempt is finished. Start a new one from the problem page.' };
 	if (a.pending) return { refused: 'Your last submission is still being judged.' };
@@ -183,6 +183,22 @@ export function pageHtml(problem: Problem, page: Page): string | null {
 	if (!c || (page.kind !== 'brief' && page.kind !== 'after')) return null;
 	const part = split(page.kind === 'brief' ? c.statement : c.after)[page.part];
 	return part ? renderMarkdown(part) : null;
+}
+
+/** A text checkpoint's rubric (D-012) as HTML, and the fraction of its points needed to pass. */
+export function rubricHtml(rubric: string | null | undefined): { html: string; need: number | null } | null {
+	if (!rubric) return null;
+	let body = rubric;
+	let need: number | null = null;
+	if (rubric.startsWith('---\n')) {
+		const end = rubric.indexOf('\n---\n', 4);
+		if (end > 0) {
+			const m = /^need:\s*([0-9.]+)/m.exec(rubric.slice(4, end));
+			need = m ? Number(m[1]) : null;
+			body = rubric.slice(end + 5);
+		}
+	}
+	return { html: renderMarkdown(body), need };
 }
 
 /**

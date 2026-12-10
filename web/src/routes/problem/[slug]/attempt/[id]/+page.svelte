@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { DEFAULT_GRADER, GRADERS } from '$lib/graders';
 	import { goto, invalidateAll } from '$app/navigation';
 	import AttemptVerdict from '$lib/AttemptVerdict.svelte';
 	import RunResult from '$lib/RunResult.svelte';
@@ -133,6 +134,7 @@
 				failed={form}
 				action="?/submit"
 				checkpoint={data.step.index}
+				rubric={data.rubric}
 			/>
 		{/if}
 	{:else if page.kind === 'result'}
@@ -144,6 +146,20 @@
 				{/if}
 			</p>
 			<RunResult s={data.latest} machines={data.machines} />
+			{#if data.regrade !== null && data.step}
+				<form method="POST" action="?/submit" class="regrade">
+					<input type="hidden" name="checkpoint" value={data.step.index} />
+					<input type="hidden" name="code" value={data.regrade} />
+					<button>Grade again</button>
+					<label class="muted">
+						by
+						<select name="grader" value={data.latest.grader ?? DEFAULT_GRADER}>
+							{#each GRADERS as g (g.id)}<option value={g.id}>{g.label}</option>{/each}
+						</select>
+					</label>
+					<span class="muted">The same answer, graded once more: the model's grades can vary a little.</span>
+				</form>
+			{/if}
 			{#if data.history.length > 1}
 				<h3>Earlier submissions to this checkpoint</h3>
 				<ul class="history">
@@ -186,6 +202,13 @@
 </nav>
 
 <style>
+	.regrade {
+		display: flex;
+		gap: 0.75rem;
+		align-items: center;
+		flex-wrap: wrap;
+		margin: 1rem 0;
+	}
 	.bar {
 		display: grid;
 		gap: 0.6rem;

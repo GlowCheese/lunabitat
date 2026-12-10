@@ -6,6 +6,12 @@
       "runtimeExecutable": "env",
       "runtimeArgs": ["LUNABITAT_WORKER_CAPS=gpu", "LUNABITAT_WORKER_DELAY=0", "pnpm", "--dir", "web", "dev", "--port", "5173", "--strictPort"],
       "port": 5173
+    },
+    {
+      "name": "web-dev-ai",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["-c", "cd web && LUNABITAT_WORKER_CAPS=gpu,ai LUNABITAT_WORKER_DELAY=0 exec node --env-file=.env node_modules/vite/bin/vite.js dev --port 5173 --strictPort"],
+      "port": 5173
     }
   ]
 }

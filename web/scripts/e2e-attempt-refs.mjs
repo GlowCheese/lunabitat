@@ -87,7 +87,8 @@ for (const slug of slugs) {
 	const A = r.location;
 
 	for (const [k, step] of steps.entries()) {
-		const code = readFileSync(path.join(dir, step, 'ref.py'), 'utf8');
+		const refFile = existsSync(path.join(dir, step, 'ref.py')) ? 'ref.py' : 'ref.md'; // ref.md: a text checkpoint (D-012)
+		const code = readFileSync(path.join(dir, step, refFile), 'utf8');
 		const t0 = Date.now();
 		r = await submit(A, code, k);
 		if (!check(r.status === 303, `${slug}: submit the reference to checkpoint ${k + 1} (${r.status})`)) break;

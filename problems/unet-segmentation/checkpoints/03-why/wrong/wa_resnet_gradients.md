@@ -1,0 +1,7 @@
+The skips work for the same reason as the shortcuts in ResNet. A deep network is hard to train because the gradient has to travel back through every layer, and by the time it reaches the first layers there is little of it left. The encoder-decoder is about twice as deep as a classifier: the gradient goes back through the whole decoder, then the bottleneck, then the encoder. The first encoder block comes last on that path. It is the block that looks at wires at full resolution, and it hardly learns, so its filters for thin lines stay poor and the wires come out broken. Discs are fine because large shapes are handled by the deeper layers, which are closer to the loss.
+
+A skip gives the gradient a shortcut around the layers in between, like an identity mapping, so the early layers train properly. The maps are concatenated here instead of added, but that is a detail: what matters is the short path.
+
+Prediction: the 16×16 skip matters most. It jumps over the bottleneck, the deepest and hardest part of the network to train through, so with only that skip I would expect nearly the full score, and the 64×64 skip to add little on top. For the same reason I would expect ResNet-style additions around each block of the checkpoint 1 network to repair the wires just as well, without any `torch.cat`.
+
+Pooling less would not help much: the network would have nearly as many layers, so the gradient problem stays. It would also cost more computing on larger maps.

@@ -2,8 +2,9 @@
 export type Checkpoint = {
 	index: number;
 	title: string;
-	/** code: a solve() function; predictions: an uploaded .npy of outputs for the given inputs */
-	kind: 'code' | 'predictions';
+	/** code: a solve() function; predictions: an uploaded .npy of outputs for the given inputs;
+	 * text: a written answer, graded by an AI model against `rubric` (D-012) */
+	kind: 'code' | 'predictions' | 'text';
 	needs: string[];
 	statement: string;
 	time_budget: number | null;
@@ -11,6 +12,8 @@ export type Checkpoint = {
 	libraries: string[];
 	/** Pages shown once the checkpoint is AC (after.md), split at `<!-- page -->` lines. */
 	after: string | null;
+	/** A text checkpoint's rubric.md, shown on its submit page: the criteria the grader applies. */
+	rubric?: string | null;
 };
 
 export type Problem = {
@@ -75,6 +78,17 @@ export type Submission = {
 	/** The attempt it belongs to, for a checkpoint of a multi-step problem (D-014). */
 	attempt_id?: number;
 	visuals?: TestVisual[];
+	/** A text checkpoint's grade, criterion by criterion (D-012). */
+	feedback?: Feedback;
+	/** The model the learner picked to grade a written answer (D-012). */
+	grader?: string;
+};
+
+/** The AI grader's verdict on each rubric criterion; `quote_found` is false when the quote is not in the answer. */
+export type Feedback = {
+	/** The model that graded it, as the provider named it. */
+	model?: string;
+	criteria: { id: number; title: string; points: number; max: number; comment: string; quote: string; quote_found: boolean }[];
 };
 
 /** How an attempt ended (D-014): AC, the last verdict on the checkpoint where it stopped, or UNFINISHED. */
