@@ -15,6 +15,11 @@ A string entry of a vector or matrix is LaTeX kept as it is (`[3, "t", 1]` shows
 `p` names all the parameters together, so no parameter is called `p`.
 The overview (problem.md) is shared by every variant and has no template tags. Only answer
 checkpoints read the parameters (`answer(p)` in ref.py); in other kinds the brief stays the same.
+
+An attempt stores only its variant's index, so once a problem is released the parameters of an
+index must not change under it. `judge.py lock <slug>` writes variants.lock, a fingerprint per
+variant; verify then fails when a variant drawn today differs from its line (raising COUNT adds
+variants and keeps the old ones).
 """
 
 from __future__ import annotations
@@ -27,6 +32,7 @@ import math
 from pathlib import Path
 
 DEFAULT_COUNT = 30
+LOCK = "variants.lock"
 TAGS = ("{{", "{%")
 
 
@@ -78,6 +84,48 @@ def _make(problem_dir: Path, index: int) -> dict:
     if "p" in p:
         raise ValueError(f"{problem_dir.name}: no parameter may be named p, which templates use for all of them")
     return p
+
+
+def fingerprint(p: dict) -> str:
+    """A short hash of one variant's parameters; floats to 9 digits, so machines agree on it."""
+    def rounded(v):
+        if isinstance(v, float):
+            return float(f"{v:.9g}")
+        if isinstance(v, dict):
+            return {k: rounded(x) for k, x in v.items()}
+        if isinstance(v, list):
+            return [rounded(x) for x in v]
+        return v
+    return hashlib.sha256(json.dumps(rounded(p), sort_keys=True).encode()).hexdigest()[:16]
+
+
+def write_lock(problem_dir: Path) -> int:
+    n = count(problem_dir)
+    lines = [f"{k} {fingerprint(params(problem_dir, k))}" for k in range(n)]
+    head = "# one line per variant: its index and a fingerprint of its parameters (judge/templates.py)"
+    (problem_dir / LOCK).write_text("\n".join([head, *lines]) + "\n", encoding="utf8")
+    return n
+
+
+def lock_errors(problem_dir: Path) -> list[str] | None:
+    """What changed since variants.lock was written; None when the problem has no lock yet."""
+    path = problem_dir / LOCK
+    if not path.is_file():
+        return None
+    locked = {}
+    for line in path.read_text(encoding="utf8").splitlines():
+        if line.strip() and not line.startswith("#"):
+            k, h = line.split()
+            locked[int(k)] = h
+    n = count(problem_dir)
+    if n < len(locked):
+        return [f"COUNT is {n} but variants.lock holds {len(locked)} variants: attempts may be on the missing ones"]
+    changed = [k for k, h in sorted(locked.items()) if fingerprint(params(problem_dir, k)) != h]
+    if not changed:
+        return []
+    shown = ", ".join(map(str, changed[:8])) + (" …" if len(changed) > 8 else "")
+    return [f"variants {shown} differ from variants.lock, so an attempt in progress on them would see other numbers; "
+            f"if the problem is not released yet, or that is meant, run `judge.py lock {problem_dir.name}`"]
 
 
 def plain(value):

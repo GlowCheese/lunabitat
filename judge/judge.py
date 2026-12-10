@@ -9,6 +9,8 @@
                                                       of its answer checkpoints (F-011, D-018)
     python3 judge/judge.py answer-ref <slug> [--checkpoint N] [--variant V]   ref.py's values as the
                                                       answer form sends them (end-to-end tests)
+    python3 judge/judge.py lock <slug> ...            write variants.lock: the variants as released, which verify
+                                                      then keeps from changing under attempts (F-011)
     python3 judge/judge.py samples <slug> [--checkpoint N]   draw the sample tests, print their manifest (F-007)
     python3 judge/judge.py verify [slug ...]          reference solutions must AC, wrong/ ones must not;
                                                       problems needing what LUNABITAT_WORKER_CAPS lacks are skipped
@@ -72,7 +74,8 @@ brief page. `--checkpoint N` (from 0) picks one; a one-step problem is checkpoin
 Variants (F-011, judge/templates.py): problems/<slug>/variants.py with make(rng) -> dict gives each
 attempt one of COUNT versions (default 30). The briefs, after pages and field labels of answer
 checkpoints are Jinja2 templates over those parameters, and ref.py's answer(p) receives them.
-Verify checks every variant: ref.py must AC on each, every wrong answer must WA on each.
+Verify checks every variant: ref.py must AC on each, every wrong answer must WA on each; and once
+`judge.py lock` has written variants.lock, that no variant has changed since.
 
 The time limit of each test is max(tl_min, tl_factor * reference time on the same machine),
 the reference time being the fastest of REF_TIMING_RUNS runs, so limits stay fair on a slow machine (Raspberry Pi) without calibration.
@@ -793,6 +796,11 @@ def _template_errors(slug: str) -> list[str]:
         errors.append(f"{slug}: variants.py needs the checkpoint layout (an attempt holds the variant); one checkpoint is enough")
     if not dirs and load_problem(slug)["kind"] == "answer":
         errors.append(f"{slug}: an answer problem uses the checkpoint layout (the web shows forms on attempt pages); one checkpoint is enough")
+    if has:
+        changed = templates.lock_errors(folder)
+        if changed is None:
+            print(f"note: {slug} has no {templates.LOCK} yet; run `judge.py lock {slug}` when it lands")
+        errors += [f"{slug}: {e}" for e in changed or []]
     if templates.has_tags(parse_frontmatter((folder / "problem.md").read_text(encoding="utf8"))[1]):
         errors.append(f"{slug}: problem.md is the overview every variant shares, so it has no template tags")
     for k, d in enumerate(dirs):
@@ -952,7 +960,7 @@ def main(argv: list[str]) -> int:
         except ImportError:
             print(f"numpy is not installed for {sys.executable}. Run `uv sync` at the repository root.", file=sys.stderr)
             return 3
-    if not argv or argv[0] not in ("list", "run", "verify", "envs", "samples", "catalog", "coverage", "page", "answer-ref"):
+    if not argv or argv[0] not in ("list", "run", "verify", "envs", "samples", "catalog", "coverage", "page", "answer-ref", "lock"):
         print(__doc__)
         return 2
     if argv[0] == "list":
@@ -966,6 +974,10 @@ def main(argv: list[str]) -> int:
         return 0
     if argv[0] == "envs":
         return build_envs("--prune" in argv)
+    if argv[0] == "lock":
+        for slug in argv[1:]:
+            print(f"{slug}: {templates.write_lock(PROBLEMS / slug)} variants locked")
+        return 0
     checkpoint = int(argv[argv.index("--checkpoint") + 1]) if "--checkpoint" in argv else 0
     variant = int(argv[argv.index("--variant") + 1]) if "--variant" in argv else None
     if argv[0] == "page":
